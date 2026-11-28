@@ -1,0 +1,6 @@
+{
+  "appId": "pk.edu.lgu.sehatsaathi",
+  "appName": "Sehat Saathi",
+  "webDir": "app/static",
+  "server": { "androidScheme": "https" }
+}
