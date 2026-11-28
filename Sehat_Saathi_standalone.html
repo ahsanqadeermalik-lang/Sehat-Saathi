@@ -448,18 +448,29 @@ $('mic').onclick = () => {
   if (!window.isSecureContext && location.hostname !== 'localhost') { setStatus('مائیک کے لیے محفوظ (https) ویب سائٹ چاہیے۔ فی الحال لکھیں یا علامات چنیں۔', true); return; }
   startAsr();
 };
+let nativeTimer = null, nativeAlts = [];
 async function nativeAsr(){
   const P = Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition;
   if (!P) { setStatus('ایپ میں آواز کا پلگ اِن نہیں ملا۔ لکھیں یا علامات چنیں۔', true); return; }
+  const done = async () => {
+    clearTimeout(nativeTimer); if (!listening) return; listening = false; $('mic').classList.remove('listening');
+    try { await P.stop(); await P.removeAllListeners(); } catch {}
+    const alts = nativeAlts.slice(); nativeAlts = [];
+    if (alts.length) heard(alts); else setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true);
+  };
   try {
-    if (listening) { await P.stop(); return; }
+    if (listening) { await done(); return; }
     const perm = await P.requestPermissions();
     if (perm.speechRecognition !== 'granted') { setStatus(ERR['not-allowed'], true); return; }
-    listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں');
-    const r = await P.start({ language: 'ur-PK', maxResults: 5, partialResults: false, popup: false });
-    listening = false; $('mic').classList.remove('listening');
-    heard((r.matches || []).map(x => x.trim()).filter(Boolean));
-  } catch (e) { listening = false; $('mic').classList.remove('listening'); setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں، یا لکھیں / علامات چنیں۔', true); }
+    nativeAlts = []; listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں');
+    await P.addListener('partialResults', d => {                 // live text; finish ~1.2 s after the person stops talking
+      const m = (d.matches || []).map(x => x.trim()).filter(Boolean); if (!m.length) return;
+      nativeAlts = m; setStatus('«' + m[0] + '»');
+      clearTimeout(nativeTimer); nativeTimer = setTimeout(done, 1200);
+    });
+    await P.start({ language: 'ur-PK', maxResults: 5, partialResults: true, popup: false });
+    nativeTimer = setTimeout(done, 8000);                       // nothing heard at all
+  } catch (e) { listening = false; $('mic').classList.remove('listening'); setStatus('آواز شروع نہیں ہو سکی۔ لکھیں یا علامات چنیں۔', true); }
 }
 function startAsr(){
   rec = new SR(); rec.lang = asrLang; rec.interimResults = true; rec.maxAlternatives = 5; let got = false;
@@ -499,7 +510,7 @@ function speak(text, force){
   window._last = text; stopSpeaking(); if (!text || (!soundOn && !force)) return;
   let v = null; try { v = speechSynthesis.getVoices().find(v => /^ur/i.test(v.lang)); } catch {}
   if (v) { const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .9; speechSynthesis.speak(u); return; }
-  if (location.protocol.startsWith('http') && navigator.onLine) {              // optional server voice when running with the Python server
+  if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) && location.protocol.startsWith('http') && navigator.onLine) {              // optional server voice when running with the Python server
     audioEl = new Audio('/api/tts?text=' + encodeURIComponent(text)); audioEl.onerror = () => { audioEl = null; }; audioEl.play().catch(() => {});
   }
 }
