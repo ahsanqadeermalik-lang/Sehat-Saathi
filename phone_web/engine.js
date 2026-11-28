@@ -1,0 +1,151 @@
+/* On-device triage engine: exact JavaScript port of src/triage.py + src/safety.py + src/preprocess.py.
+   Runs in the phone's browser, offline, no data leaves the device.  Parity with Python is tested (tests/parity). */
+(function (root) {
+  'use strict';
+  let M = null, KI = {}, PH = [], YES = new Set(), NO = new Set(), UNK = new Set(), FLAGS = [], MENTAL = [], SERIOUS = [], CLS = [];
+  const MAP = { 'ي': 'ی', 'ى': 'ی', 'ك': 'ک', 'ۃ': 'ہ', 'ة': 'ہ', 'ۓ': 'ے' };
+
+  function normalize(text) {
+    let t = String(text).normalize('NFKC');
+    t = Array.from(t).map(c => MAP[c] || c).join('');
+    t = t.replace(/[ً-ٰٟـۖ-ۭ]/g, '');
+    t = t.replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0)).replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x0660));
+    t = t.toLowerCase();
+    t = t.replace(/[،؛؟۔!"#$%&'()*+,\-./:;<=>?@\[\\\]^_`{|}~]/g, ' ');
+    t = t.replace(/(.)\1{2,}/g, '$1$1');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
+  function init(model) {
+    M = model; M.keys.forEach((k, i) => KI[k] = i); CLS = M.classes;
+    PH = []; M.keys.forEach(k => [...M.symptoms[k].ur, ...M.symptoms[k].ro].forEach(p => PH.push([normalize(p), k])));
+    YES = new Set(M.yes.map(normalize)); NO = new Set(M.no.map(normalize)); UNK = new Set(M.unknown.map(normalize));
+    FLAGS = M.safety.flags.map(f => ({ type: f.type, label: f.label, res: f.pats.map(p => new RegExp(p)) }));
+    MENTAL = M.safety.mental.pats.map(p => new RegExp(p));
+    SERIOUS = CLS.map((c, i) => M.params.emergency_diseases.includes(c) ? i : -1).filter(i => i >= 0);
+    return M;
+  }
+  async function load(url) { return init(await (await fetch(url || 'model.json')).json()); }
+
+  /* ---------- safety ---------- */
+  function redFlags(text) {
+    const t = normalize(text);
+    if (MENTAL.some(r => r.test(t))) return { type: M.safety.mental.type, label_ur: 'ذہنی صحت کی ہنگامی صورتحال', message_ur: M.safety.mental_msg };
+    for (const f of FLAGS) if (f.res.some(r => r.test(t))) return { type: f.type, label_ur: f.label, message_ur: M.safety.emergency_msg };
+    return null;
+  }
+
+  /* ---------- symptom extractor (TF-IDF char_wb 2-5 + one-vs-rest logistic regression, pruned) ---------- */
+  function charWb(t) {
+    const out = [];
+    for (let w of t.split(/\s+/).filter(Boolean)) {
+      w = ' ' + w + ' ';
+      for (let n = 2; n <= 5; n++) { let off = 0; out.push(w.substr(off, n)); while (off + n < w.length) { off++; out.push(w.substr(off, n)); } }
+    }
+    return out;
+  }
+  function extract(text) {
+    const t = normalize(text), found = new Set();
+    PH.forEach(([p, k]) => { if (p && t.includes(p)) found.add(k); });
+    const F = M.extractor.feat, cnt = new Map();
+    charWb(t).forEach(g => { if (F[g]) cnt.set(g, (cnt.get(g) || 0) + 1); });
+    let norm = 0; cnt.forEach((c, g) => { const v = (1 + Math.log(c)) * F[g][0]; norm += v * v; });
+    norm = Math.sqrt(norm) || 1;
+    const score = M.extractor.bias.slice();
+    cnt.forEach((c, g) => { const v = (1 + Math.log(c)) * F[g][0] / norm, p = F[g][1]; for (let i = 0; i < p.length; i += 2) score[p[i]] += p[i + 1] * v; });
+    score.forEach((s, i) => { if (s >= 0) found.add(M.keys[i]); });
+    return found;
+  }
+  // voice gives several alternatives: take the one that yields the most symptoms
+  function bestAlt(alts) {
+    let best = alts[0] || '', n = -1;
+    for (const a of alts) { const c = extract(a).size; if (c > n) { n = c; best = a; } }
+    return best;
+  }
+
+  /* ---------- disease model + question selection ---------- */
+  const entropy = p => -p.reduce((s, x) => { x = Math.min(Math.max(x, 1e-12), 1); return s + x * Math.log2(x); }, 0);
+  function posterior(present, absent) {
+    const lp = CLS.map((_, c) => {
+      let s = 0; present.forEach(k => s += Math.log(M.theta[c][KI[k]])); absent.forEach(k => s += Math.log(1 - M.theta[c][KI[k]])); return s * M.params.temp; });
+    const mx = Math.max(...lp), e = lp.map(x => Math.exp(x - mx)), z = e.reduce((a, b) => a + b, 0);
+    return e.map(x => x / z);
+  }
+  function nextQuestion(present, absent, skipped) {
+    const post = posterior(present, absent), h0 = entropy(post); let best = [null, 0];
+    for (const k of M.keys) {
+      if (present.has(k) || absent.has(k) || skipped.has(k)) continue;
+      const j = KI[k]; let py = 0; for (let c = 0; c < CLS.length; c++) py += post[c] * M.theta[c][j];
+      if (!(py > 1e-6 && py < 1 - 1e-6)) continue;
+      const T_ = M.params.temp, nz = a => { const z = a.reduce((x, y) => x + y, 0); return a.map(x => x / z); };
+      const yes = nz(post.map((p, c) => p * Math.pow(M.theta[c][j], T_))), no = nz(post.map((p, c) => p * Math.pow(1 - M.theta[c][j], T_)));
+      const gain = h0 - (py * entropy(yes) + (1 - py) * entropy(no));
+      if (gain > best[1] + 1e-9) best = [k, gain];
+    }
+    return best;
+  }
+  function parseYesNo(text) {
+    const t = normalize(text); if (!t || t.split(' ').length > 4) return null;
+    const first = t.split(' ')[0];
+    if (UNK.has(t)) return 'skip';
+    if (NO.has(t) || ['نہیں', 'nahi', 'nahin', 'nai', 'no'].includes(first)) return 'no';
+    if (YES.has(t) || ['ہاں', 'haan', 'han', 'جی', 'ji', 'jee', 'yes', 'bilkul'].includes(first)) return 'yes';
+    return null;
+  }
+  const emergency = (st, flag) => ({ type: 'emergency', emergency: flag, message_ur: flag.message_ur, speak_ur: flag.message_ur, state: st });
+
+  function step(state, o) {
+    o = o || {};
+    const st = Object.assign({ present: [], absent: [], skipped: [], n_q: 0, safety_done: false }, state || {});
+    const present = new Set(st.present), absent = new Set(st.absent), skipped = new Set(st.skipped);
+    let { text, answer, answer_text, pending, safety, add } = o;
+    if (answer_text && pending) {
+      const fl = redFlags(answer_text); if (fl) return emergency(st, fl);
+      const yn = parseYesNo(answer_text);
+      if (yn !== null) { if (pending === '__safety__') safety = yn; else answer = { symptom: pending, value: yn }; }
+      else text = (text || '') + ' ' + answer_text;
+    }
+    if (safety != null) {
+      if (safety === 'yes') return emergency(st, { type: 'screen', label_ur: 'خطرے کی علامات', message_ur: M.messages.emergency });
+      if (safety === 'no') st.safety_done = true;
+    }
+    if (answer && KI[answer.symptom] !== undefined) {
+      const k = answer.symptom, v = answer.value;
+      if (v === 'yes') { present.add(k); absent.delete(k); } else if (v === 'no') { absent.add(k); present.delete(k); } else skipped.add(k);
+      st.n_q += 1;
+    }
+    if (text && text.trim()) {
+      const fl = redFlags(text); if (fl) return emergency(st, fl);
+      extract(text).forEach(k => { present.add(k); absent.delete(k); });
+    }
+    (add || []).forEach(k => { if (KI[k] !== undefined) { present.add(k); absent.delete(k); skipped.delete(k); } });
+    st.present = [...present].sort(); st.absent = [...absent].sort(); st.skipped = [...skipped].sort();
+
+    if (!present.size) return { type: 'unclear', message_ur: M.messages.unclear, speak_ur: M.messages.unclear, state: st, pending: pending || null };
+    if (safety != null && safety !== 'no') return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
+
+    const post = posterior(present, absent), top = Math.max(...post), [key, gain] = nextQuestion(present, absent, skipped), P = M.params;
+    const done = (top >= P.stop_conf && present.size >= P.min_present) || st.n_q >= P.max_q || key === null || gain < P.min_gain;
+    if (!done) return { type: 'question', symptom: key, question_ur: M.symptoms[key].q, speak_ur: M.symptoms[key].q, state: st, progress: { asked: st.n_q, max: P.max_q } };
+    if (!st.safety_done) return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
+
+    const order = post.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3);
+    const serious_p = SERIOUS.reduce((s, i) => s + post[i], 0);
+    const r = { type: 'result', state: st, serious: serious_p >= P.serious_p || (present.has('chest_pain') && P.chest_combo.some(k => present.has(k))), serious_p: Math.round(serious_p * 1000) / 1000,
+      predictions: order.map(([p, i]) => ({ label: CLS[i], confidence: Math.round(p * 1000) / 1000 })),
+      present_ur: [...present].sort().map(k => M.symptoms[k].ur[0]), absent_ur: [...absent].sort().map(k => M.symptoms[k].ur[0]) };
+    return buildResult(r);
+  }
+  function buildResult(r) {
+    r.predictions.forEach(p => { const c = M.kb[p.label]; p.name_ur = c.ur; p.name_en = c.en; });
+    const top = M.kb[r.predictions[0].label]; r.sure = r.predictions[0].confidence >= 0.45;
+    r.advice = { home: top.home, warn: top.warn, doctor: top.doctor }; r.disclaimer = M.disclaimer;
+    const intro = r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
+    const parts = [intro, 'گھر پر خیال: ' + top.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + top.warn.join('، ') + '۔', top.doctor, M.disclaimer];
+    if (r.serious) parts.unshift(M.messages.emergency);
+    r.answer_ur = parts.join(' '); r.speak_ur = r.answer_ur; return r;
+  }
+
+  root.Engine = { load, init, normalize, extract, bestAlt, step, redFlags, posterior, parseYesNo, model: () => M };
+  if (typeof module !== 'undefined') module.exports = root.Engine;
+})(typeof window !== 'undefined' ? window : globalThis);

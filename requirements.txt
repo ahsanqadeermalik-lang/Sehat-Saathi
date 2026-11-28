@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+scikit-learn
+joblib
+numpy
+pandas
+pydantic
+python-multipart
+gTTS            # optional: server-side Urdu text-to-speech (needs internet)
+# faster-whisper  # optional: server-side Urdu speech-to-text
+
+# Only for retraining / report:  torch matplotlib seaborn python-docx

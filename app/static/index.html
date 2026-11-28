@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6b57">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="صحت ساتھی">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>صحت ساتھی – Urdu Voice Health Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#1c2a26;--mute:#5d6b66;--brand:#0f6b57;--brand-d:#0a4f40;--line:#e1dccf;--red:#b3261e;--red-bg:#fdeceb;--amber:#7a4e00;--amber-bg:#fff4d9;--me:#dcefe8;--nav:#fffdf8}
+@media (prefers-color-scheme:dark){:root{--bg:#121816;--card:#1a2320;--ink:#ecf2ef;--mute:#9db0a9;--brand:#2fb596;--brand-d:#1f8a72;--line:#2b3834;--red:#ff8a80;--red-bg:#3a1d1b;--amber:#f0c36a;--amber-bg:#352a10;--me:#1f3a33;--nav:#1a2320}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Noto Naskh Arabic","Segoe UI",system-ui,sans-serif;line-height:2.1;font-size:18px;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:10px 14px 0}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 0}
+.title{text-align:center;flex:1}
+h1{font-size:25px;margin:0;color:var(--brand);line-height:1.8}
+.sub{color:var(--mute);font-size:13px;margin:0;line-height:1.7}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer;line-height:1}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.tab{display:none} .tab.on{display:block}
+
+/* ---- chat ---- */
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;margin:8px 0 2px}
+#mic{width:96px;height:96px;border-radius:50%;border:0;background:var(--brand);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 22px rgba(15,107,87,.35);transition:transform .15s,background .2s}
+#mic:active{transform:scale(.95)} #mic svg{width:42px;height:42px}
+#mic.listening{background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(179,38,30,.5)}100%{box-shadow:0 0 0 26px rgba(179,38,30,0)}}
+@media (prefers-reduced-motion:reduce){#mic.listening{animation:none}}
+#status{min-height:30px;font-size:15px;text-align:center;color:var(--mute);line-height:1.9}
+#status.err{color:var(--red)}
+#thread{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.bub{max-width:94%;padding:4px 16px;border-radius:18px;border:1px solid var(--line);background:var(--card)}
+.bub.me{align-self:flex-start;background:var(--me);border-color:transparent}
+.bub.bot{align-self:flex-end}
+.q{font-size:20px;margin:0}
+.prog{font-size:12px;color:var(--mute);margin:0}
+.answers{display:flex;gap:8px;margin:6px 0 6px}
+.answers button{flex:1;min-height:50px;font:inherit;font-size:20px;border-radius:14px;border:2px solid var(--brand);background:transparent;color:var(--brand);cursor:pointer}
+.answers button.yes{background:var(--brand);color:#fff}
+.answers button.skip{border-color:var(--line);color:var(--mute);font-size:15px}
+.answers button:disabled{opacity:.4}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 16px;margin-top:10px}
+.label{font-size:13px;color:var(--mute);margin:0}
+.row2{display:flex;gap:8px;margin-top:6px}
+#typed{flex:1;min-width:0;font:inherit;font-size:17px;padding:2px 14px;min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.send{padding:0 18px;min-height:48px;border-radius:14px;border:0;background:var(--brand);color:#fff;font:inherit;font-size:17px;cursor:pointer}
+.send:disabled{opacity:.45}
+.emergency{background:var(--red-bg);border:2px solid var(--red);color:var(--red)}
+.emergency h2{margin:0;font-size:23px}
+.call{display:block;text-align:center;margin:8px 0;background:var(--red);color:#fff;border-radius:14px;padding:6px;text-decoration:none;font-size:21px}
+h2{font-size:21px;margin:0}
+.en{direction:ltr;text-align:right;font:12px system-ui,sans-serif;color:var(--mute)}
+.bar{display:flex;align-items:center;gap:8px;font-size:14px}
+.bar span:first-child{flex:0 0 38%}
+.track{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--brand)}
+.pct{flex:0 0 40px;direction:ltr;font:12px system-ui;color:var(--mute)}
+ul{margin:2px 0 0;padding-inline-start:22px}
+.warn{background:var(--amber-bg);color:var(--amber);border-radius:12px;padding:4px 14px;margin-top:10px}
+.small{font-size:13px;color:var(--mute);line-height:1.9}
+.tag{display:inline-block;background:var(--me);border-radius:10px;padding:0 10px;margin:2px;font-size:14px;line-height:1.9}
+.row3{display:flex;gap:6px;margin-top:10px}
+.row3 button{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+
+/* ---- symptom sections ---- */
+.intro{margin:6px 0 8px;font-size:15px;color:var(--mute);line-height:2}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.sec>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:4px 16px;cursor:pointer;min-height:54px;font-size:19px}
+.sec>summary::-webkit-details-marker{display:none}
+.sec .ico{font-size:22px;line-height:1}
+.sec .cnt{margin-inline-start:auto;background:var(--brand);color:#fff;border-radius:999px;min-width:26px;text-align:center;font:600 13px system-ui;padding:2px 8px;display:none}
+.sec .cnt.on{display:inline-block}
+.sec .chev{color:var(--mute);transition:transform .2s;font-size:13px}
+.sec[open] .chev{transform:rotate(-90deg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 14px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:14px;padding:2px 14px;min-height:44px;font:inherit;font-size:16px;cursor:pointer;line-height:1.9}
+.chip[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.pickbar{position:fixed;inset-inline:0;bottom:calc(66px + env(safe-area-inset-bottom));padding:8px 14px;background:linear-gradient(transparent,var(--bg) 35%);display:none;z-index:5}
+.pickbar.on{display:block}
+.pickbar .send{width:100%;max-width:640px;display:block;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+
+/* ---- diseases ---- */
+.dis{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.dis>summary{list-style:none;display:flex;flex-direction:column;padding:2px 16px;cursor:pointer;min-height:54px;justify-content:center}
+.dis>summary::-webkit-details-marker{display:none}
+.dis .body{padding:0 16px 12px}
+.badge{display:inline-block;background:var(--red-bg);color:var(--red);border-radius:10px;padding:0 10px;font-size:13px;margin-inline-start:6px}
+
+/* ---- bottom nav ---- */
+nav{position:fixed;inset-inline:0;bottom:0;background:var(--nav);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;min-height:66px;border:0;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;line-height:1.7}
+nav button .i{font-size:22px;line-height:1.2}
+nav button[aria-selected=true]{color:var(--brand);font-weight:600}
+#loading{text-align:center;padding:40px 10px;color:var(--mute)}
+#install{display:none;margin:8px 0 0;width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--brand);background:transparent;color:var(--brand);font:inherit;font-size:15px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <button class="iconbtn" id="soundBtn" aria-label="آواز بند / چالو" title="آواز">🔊</button>
+  <div class="title"><h1>صحت ساتھی</h1><p class="sub">بولیں یا چنیں، پائیں صحت کی رہنمائی</p></div>
+  <button class="iconbtn" id="reset" aria-label="نئی شروعات" title="نئی شروعات">↻</button>
+</header>
+<button id="install">📲 اس ایپ کو فون میں انسٹال کریں</button>
+
+<div id="loading">ایپ کھل رہی ہے…</div>
+
+<!-- ================= chat ================= -->
+<section class="tab" id="tab-chat" role="tabpanel">
+  <div class="mic-wrap">
+    <button id="mic" aria-label="بولنے کے لیے دبائیں">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+    </button>
+    <div id="status" role="status" aria-live="polite"></div>
+  </div>
+  <div id="thread" aria-live="polite"></div>
+  <div class="card">
+    <p class="label">لکھ کر بتائیں، یا <a href="#" id="goSym" style="color:var(--brand)">علامات کی فہرست سے چنیں</a></p>
+    <form class="row2" id="typedForm"><input id="typed" placeholder="مثلاً: بخار ہے اور سر میں درد ہے" autocomplete="off" enterkeyhint="send"><button class="send" type="submit">بھیجیں</button></form>
+  </div>
+</section>
+
+<!-- ================= symptoms ================= -->
+<section class="tab" id="tab-sym" role="tabpanel">
+  <p class="intro">جو جو تکلیف ہے اسے دبا کر چنیں۔ ہر حصے میں اس سے متعلق تمام علامات ہیں۔ پھر نیچے "جانچ شروع کریں" دبائیں۔</p>
+  <div id="sections"></div>
+  <div class="pickbar" id="pickbar"><button class="send" id="startPick">جانچ شروع کریں</button></div>
+</section>
+
+<!-- ================= diseases ================= -->
+<section class="tab" id="tab-dis" role="tabpanel">
+  <p class="intro">ہر بیماری کی عام علامات (ڈیٹا کے مطابق)۔ یہ صرف معلومات ہیں، تشخیص نہیں۔ اپنی جانچ کے لیے "علامات" یا "گفتگو" استعمال کریں۔</p>
+  <div id="diseases"></div>
+</section>
+
+<p class="small" style="text-align:center;margin-top:20px">یہ ایک طالب علمی پروجیکٹ ہے۔ یہ ڈاکٹر کا متبادل نہیں اور کوئی دوا تجویز نہیں کرتا۔<br>ایمرجنسی: ریسکیو 1122 · آپ کی معلومات فون سے باہر نہیں جاتیں۔</p>
+</main>
+
+<nav role="tablist">
+  <button role="tab" id="n-chat" aria-selected="true"><span class="i">💬</span>گفتگو</button>
+  <button role="tab" id="n-sym" aria-selected="false"><span class="i">🩺</span>علامات</button>
+  <button role="tab" id="n-dis" aria-selected="false"><span class="i">📖</span>بیماریاں</button>
+</nav>
+
+<script src="engine.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; };
+let M = null, state = null, pending = null, picked = new Set(), soundOn = true, deferredPrompt = null;
+try { soundOn = localStorage.getItem('sound') !== 'off'; } catch {}
+$('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+
+/* ---------- tabs ---------- */
+function showTab(id){
+  ['chat','sym','dis'].forEach(t => { $('tab-'+t).classList.toggle('on', t === id); $('n-'+t).setAttribute('aria-selected', t === id); });
+  $('pickbar').classList.toggle('on', id === 'sym' && picked.size > 0);
+  window.scrollTo({top: 0});
+}
+['chat','sym','dis'].forEach(t => $('n-'+t).onclick = () => showTab(t));
+$('goSym').onclick = e => { e.preventDefault(); showTab('sym'); };
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; if (!soundOn) stopSpeaking(); try { localStorage.setItem('sound', soundOn ? 'on' : 'off'); } catch {} };
+
+/* ---------- boot ---------- */
+async function boot(){
+  try {
+    if (window.__MODEL__) Engine.init(window.__MODEL__); else await Engine.load('model.json');
+    M = Engine.model();
+  } catch (e) {
+    $('loading').innerHTML = 'ایپ کا ڈیٹا لوڈ نہیں ہو سکا۔ اگر آپ نے فائل سیدھی کھولی ہے تو "Sehat_Saathi_standalone.html" استعمال کریں، یا اسے ویب سرور / Netlify کے ذریعے کھولیں۔';
+    return;
+  }
+  $('loading').style.display = 'none';
+  buildSections(); buildDiseases(); showTab('chat'); greet();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; $('install').style.display = 'block'; });
+$('install').onclick = async () => { if (!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; $('install').style.display = 'none'; };
+
+/* ---------- symptom sections ---------- */
+function buildSections(){
+  $('sections').innerHTML = '';
+  M.sections.forEach(s => {
+    const d = document.createElement('details'); d.className = 'sec'; d.dataset.id = s.id;
+    d.innerHTML = `<summary><span class="ico">${s.icon}</span><span>${esc(s.title)}</span><span class="cnt" id="cnt-${s.id}"></span><span class="chev">◀</span></summary><div class="chips"></div>`;
+    const box = d.querySelector('.chips');
+    s.keys.forEach(k => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.k = k; b.textContent = M.symptoms[k].ur[0]; b.setAttribute('aria-pressed', 'false');
+      b.onclick = () => { picked.has(k) ? picked.delete(k) : picked.add(k); refreshPicker(); };
+      box.appendChild(b);
+    });
+    $('sections').appendChild(d);
+  });
+  $('sections').querySelector('details').open = true;
+}
+function refreshPicker(){
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', picked.has(b.dataset.k)));
+  M.sections.forEach(s => { const n = s.keys.filter(k => picked.has(k)).length, c = $('cnt-'+s.id); c.textContent = n; c.classList.toggle('on', n > 0); });
+  $('pickbar').classList.toggle('on', $('tab-sym').classList.contains('on') && picked.size > 0);
+  $('startPick').textContent = `جانچ شروع کریں (${picked.size} علامات)`;
+}
+$('startPick').onclick = () => {
+  const keys = [...picked]; resetChat(false);
+  addBubble(keys.map(k => `<span class="tag">${esc(M.symptoms[k].ur[0])}</span>`).join(''), 'me');
+  showTab('chat'); call({ add: keys });
+};
+
+/* ---------- disease reference ---------- */
+function buildDiseases(){
+  $('diseases').innerHTML = '';
+  M.diseases.slice().sort((a, b) => M.kb[a.key].ur.localeCompare(M.kb[b.key].ur, 'ur')).forEach(d => {
+    const kb = M.kb[d.key], el = document.createElement('details'); el.className = 'dis';
+    el.innerHTML = `<summary><span style="font-size:19px">${esc(kb.ur)}${d.serious ? '<span class="badge">ایمرجنسی</span>' : ''}</span><span class="en">${esc(kb.en)}</span></summary>
+      <div class="body"><p class="label">عام علامات</p><div>${d.symptoms.map(k => `<span class="tag">${esc(M.symptoms[k].ur[0])}</span>`).join('')}</div>
+      <p class="label" style="margin-top:8px">ڈاکٹر کو کب دکھائیں</p><p style="margin:0">${esc(kb.doctor)}</p></div>`;
+    $('diseases').appendChild(el);
+  });
+}
+
+/* ---------- chat plumbing ---------- */
+function setStatus(t, err){ $('status').textContent = t || ''; $('status').className = err ? 'err' : ''; }
+function addBubble(html, who){ const d = document.createElement('div'); d.className = 'bub ' + who; d.innerHTML = html; $('thread').appendChild(d); d.scrollIntoView({behavior: 'smooth', block: 'center'}); return d; }
+const lockOld = () => document.querySelectorAll('.answers button').forEach(b => b.disabled = true);
+function call(body){ try { render(Engine.step(state, { ...body, pending })); } catch (e) { setStatus('کچھ خرابی ہوئی، نئی شروعات کریں', true); console.error(e); } }
+function sendText(t){
+  t = (t || '').trim(); if (!t) return;
+  addBubble(esc(t), 'me');
+  pending ? call({ answer_text: t }) : call({ text: t });
+}
+function answer(symptom, value, label){ lockOld(); addBubble(esc(label), 'me'); pending = null; call({ answer: { symptom, value } }); }
+function safetyAnswer(v, label){ lockOld(); addBubble(esc(label), 'me'); pending = null; call({ safety: v }); }
+$('typedForm').onsubmit = e => { e.preventDefault(); const t = $('typed').value; $('typed').value = ''; sendText(t); };
+function resetChat(greetAgain = true){ stopSpeaking(); state = null; pending = null; $('thread').innerHTML = ''; setStatus(''); if (greetAgain) { picked.clear(); refreshPicker(); greet(); } }
+$('reset').onclick = () => { resetChat(); showTab('chat'); };
+function greet(){ addBubble('<p class="q">السلام علیکم! آپ کو کیا تکلیف ہے؟</p><p class="small" style="margin:0">مائیک دبا کر بتائیں، یا لکھیں، یا <b>"علامات"</b> والے حصے سے چنیں۔ میں چند سوال پوچھوں گا۔</p>', 'bot'); }
+
+function render(d){
+  state = d.state; pending = null;
+  picked = new Set(state.present); refreshPicker();
+  if (d.type === 'question'){
+    pending = d.symptom;
+    const b = addBubble(`<p class="prog">سوال ${d.progress.asked + 1}</p><p class="q">${esc(d.question_ur)}</p><div class="answers"><button class="yes">ہاں</button><button>نہیں</button><button class="skip">پتا نہیں</button></div>`, 'bot');
+    const [y, n, s] = b.querySelectorAll('button');
+    y.onclick = () => answer(d.symptom, 'yes', 'ہاں'); n.onclick = () => answer(d.symptom, 'no', 'نہیں'); s.onclick = () => answer(d.symptom, 'skip', 'پتا نہیں');
+    speak(d.question_ur); setStatus('بٹن دبائیں، یا مائیک دبا کر "ہاں" / "نہیں" بولیں');
+  } else if (d.type === 'safety'){
+    pending = '__safety__';
+    const b = addBubble(`<p class="q">${esc(d.question_ur)}</p><div class="answers"><button class="yes">ہاں</button><button>نہیں</button></div>`, 'bot');
+    const [y, n] = b.querySelectorAll('button'); y.onclick = () => safetyAnswer('yes', 'ہاں'); n.onclick = () => safetyAnswer('no', 'نہیں');
+    speak(d.question_ur);
+  } else if (d.type === 'emergency'){
+    addBubble(`<div class="emergency" style="border-radius:14px;padding:4px 12px"><h2>⚠ ${esc(d.emergency.label_ur)}</h2><p>${esc(d.message_ur)}</p><a class="call" href="tel:1122">📞 ریسکیو 1122 پر کال کریں</a></div>`, 'bot');
+    speak(d.message_ur); setStatus('ہنگامی صورتحال', true);
+  } else if (d.type === 'result'){ renderResult(d); speak(d.speak_ur); setStatus('');
+  } else { addBubble(`<p class="q">${esc(d.message_ur)}</p>`, 'bot'); speak(d.message_ur); }
+}
+function renderResult(d){
+  const top = d.predictions[0], tags = a => a.map(x => `<span class="tag">${esc(x)}</span>`).join('');
+  const emerg = d.serious ? `<div class="card emergency" style="margin:6px 0 10px"><h2>⚠ سنگین بیماری کا خدشہ</h2><p>فوراً ریسکیو 1122 پر کال کریں یا ہسپتال جائیں۔</p><a class="call" href="tel:1122">📞 ریسکیو 1122 پر کال کریں</a></div>` : '';
+  addBubble(`${emerg}<p class="label">${d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
+    <h2>${esc(top.name_ur)}</h2><div class="en">${esc(top.name_en)}</div>
+    <div style="margin-top:6px">${d.predictions.map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
+    <p class="label" style="margin-top:8px">آپ نے بتایا</p><div>${tags(d.present_ur)}</div>
+    <p class="label" style="margin-top:10px">گھر پر خیال</p><ul>${d.advice.home.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="warn"><b>فوراً ڈاکٹر کے پاس جائیں اگر:</b><ul>${d.advice.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <p style="margin:6px 0 0">${esc(d.advice.doctor)}</p><p class="small">${esc(d.disclaimer)}</p>
+    <div class="row3"><button onclick="speak(window._last,true)">🔊 دوبارہ سنیں</button><button onclick="stopSpeaking()">⏹ رکیں</button><button onclick="document.getElementById('reset').click()">↻ نئی شروعات</button></div>`, 'bot');
+}
+
+/* ---------- speech to text (browser) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, asrLang = 'ur-PK';
+const ERR = {
+  'not-allowed': 'مائیکروفون کی اجازت بند ہے۔ براؤزر کی سیٹنگ میں اجازت دیں، یا لکھ کر / علامات چن کر بتائیں۔',
+  'service-not-allowed': 'اس براؤزر نے آواز کی سروس بند کر رکھی ہے۔ Chrome استعمال کریں یا علامات چنیں۔',
+  'network': 'آواز کی سروس سے رابطہ نہیں ہو سکا (انٹرنیٹ چیک کریں؛ Edge میں یہ اکثر ہوتا ہے، Chrome استعمال کریں)۔ لکھ کر یا علامات چن کر بتائیں۔',
+  'language-not-supported': 'اس براؤزر میں اردو آواز کی پہچان دستیاب نہیں۔ Chrome استعمال کریں یا علامات چنیں۔',
+  'no-speech': 'کچھ سنائی نہیں دیا۔ مائیک دبا کر دوبارہ بولیں۔',
+  'audio-capture': 'مائیکروفون نہیں ملا۔',
+  'aborted': ''
+};
+$('mic').onclick = () => {
+  stopSpeaking();
+  if (window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) { nativeAsr(); return; }   // Android app
+  if (listening) { rec && rec.stop(); return; }
+  if (!SR) { setStatus('اس براؤزر میں آواز کی سہولت نہیں۔ لکھ کر بتائیں یا "علامات" والے حصے سے چنیں۔', true); return; }
+  if (!window.isSecureContext && location.hostname !== 'localhost') { setStatus('مائیک کے لیے محفوظ (https) ویب سائٹ چاہیے۔ فی الحال لکھیں یا علامات چنیں۔', true); return; }
+  startAsr();
+};
+async function nativeAsr(){
+  const P = Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition;
+  if (!P) { setStatus('ایپ میں آواز کا پلگ اِن نہیں ملا۔ لکھیں یا علامات چنیں۔', true); return; }
+  try {
+    if (listening) { await P.stop(); return; }
+    const perm = await P.requestPermissions();
+    if (perm.speechRecognition !== 'granted') { setStatus(ERR['not-allowed'], true); return; }
+    listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں');
+    const r = await P.start({ language: 'ur-PK', maxResults: 5, partialResults: false, popup: false });
+    listening = false; $('mic').classList.remove('listening');
+    heard((r.matches || []).map(x => x.trim()).filter(Boolean));
+  } catch (e) { listening = false; $('mic').classList.remove('listening'); setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں، یا لکھیں / علامات چنیں۔', true); }
+}
+function startAsr(){
+  rec = new SR(); rec.lang = asrLang; rec.interimResults = true; rec.maxAlternatives = 5; let got = false;
+  rec.onstart = () => { listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں'); };
+  rec.onend = () => { listening = false; rec = null; $('mic').classList.remove('listening'); if (!got && $('status').textContent.startsWith('میں سن')) setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true); };
+  rec.onerror = e => {
+    got = true;
+    if (e.error === 'language-not-supported' && asrLang === 'ur-PK') { asrLang = 'ur-IN'; setStatus('دوسری اردو کوشش…'); setTimeout(startAsr, 200); return; }
+    const m = ERR[e.error]; setStatus(m !== undefined ? m : 'مائیک کی خرابی: ' + e.error, true);
+  };
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1], alts = [...r].map(a => a.transcript.trim()).filter(Boolean);
+    if (!r.isFinal) { setStatus('«' + (alts[0] || '') + '»'); return; }
+    got = true; heard(alts);
+  };
+  try { rec.start(); } catch { setStatus('مائیک شروع نہیں ہو سکا، دوبارہ دبائیں', true); }
+}
+// what did the phone hear?  Show it, pick the best alternative, and let the person correct it if nothing makes sense
+function heard(alts){
+  if (!alts.length || alts[0].length < 2) { setStatus('کچھ سمجھ نہیں آیا۔ دوبارہ بولیں، یا لکھ کر / علامات چن کر بتائیں۔', true); return; }
+  let text;
+  if (pending) { text = alts.find(a => Engine.parseYesNo(a)) || Engine.bestAlt(alts); }
+  else text = Engine.bestAlt(alts);
+  const understood = pending ? (Engine.parseYesNo(text) || Engine.extract(text).size || Engine.redFlags(text)) : (Engine.extract(text).size || Engine.redFlags(text));
+  if (!understood) {
+    setStatus('', false);
+    addBubble(`<p class="label">میں نے یہ سنا</p><p style="margin:0">«${esc(text)}»</p><p class="small" style="margin:0">اس میں مجھے کوئی علامت نہیں ملی۔ دوبارہ بولیں، نیچے درست کر کے لکھیں، یا <b>"علامات"</b> والے حصے سے چنیں۔</p>`, 'bot');
+    $('typed').value = text; return;
+  }
+  sendText(text);
+}
+
+/* ---------- text to speech ---------- */
+let audioEl = null;
+function stopSpeaking(){ try { speechSynthesis.cancel(); } catch {} if (audioEl) { audioEl.pause(); audioEl = null; } }
+function speak(text, force){
+  window._last = text; stopSpeaking(); if (!text || (!soundOn && !force)) return;
+  let v = null; try { v = speechSynthesis.getVoices().find(v => /^ur/i.test(v.lang)); } catch {}
+  if (v) { const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .9; speechSynthesis.speak(u); return; }
+  if (location.protocol.startsWith('http') && navigator.onLine) {              // optional server voice when running with the Python server
+    audioEl = new Audio('/api/tts?text=' + encodeURIComponent(text)); audioEl.onerror = () => { audioEl = null; }; audioEl.play().catch(() => {});
+  }
+}
+try { speechSynthesis.onvoiceschanged = () => {}; } catch {}
+
+boot();
+</script>
+</body>
+</html>
