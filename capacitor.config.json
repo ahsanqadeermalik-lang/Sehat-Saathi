@@ -2,5 +2,9 @@
   "appId": "pk.edu.lgu.sehatsaathi",
   "appName": "Sehat Saathi",
   "webDir": "app/static",
-  "server": { "androidScheme": "https" }
+  "server": {
+    "url": "https://ahsanqadeermalik-lang.github.io/Sehat-Saathi/",
+    "androidScheme": "https",
+    "errorPath": "index.html"
+  }
 }

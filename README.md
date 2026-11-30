@@ -72,3 +72,8 @@ Retrain everything: `pip install torch matplotlib seaborn python-docx` then
 - Sharper probabilities (temperature 0.9, 'no' answers weigh half of 'yes', up to 8 questions). Dialogue simulation on the author-written textbook patients: top-1 0.79, top-3 0.98 (sanity check only, not independent).
 - Three result types: a named disease (with confidence), "general viral/cold guidance" (only for mild cold-like symptoms with no clear disease), and "does not match - see a doctor" for unusual combinations.
 - Always-urgent combos: chest pain + sweating/breathlessness/etc., one-sided weakness, stiff neck + fever/headache/nausea.
+
+## v11
+- Extractor retrained with 363 negative examples (names, greetings, random words) so inputs like "zubair" no longer start a chat; 363/363 non-health inputs give no symptom.
+- Latest leave-one-pattern-out simulated dialogue (default rule, ~5.5 questions): top-1 0.884, top-3 0.942 (results/triage_eval.json).
+- Updates without reinstalling: the Android app now loads the web app from GitHub Pages (service worker keeps an offline copy); the laptop/phone PWA uses network-first caching.

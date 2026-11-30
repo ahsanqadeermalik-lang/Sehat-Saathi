@@ -1,38 +1,38 @@
 {
-  "extractor_test_microF1_ml_only": 0.9893,
-  "extractor_test_microF1_ml_plus_phrases": 0.9839,
-  "extractor_test_exact_set_match": 0.93,
-  "extractor_hard_microF1_ml_only": 0.9205,
-  "extractor_hard_microF1_ml_plus_phrases": 0.9323,
-  "extractor_hard_exact_set_match": 0.7482,
-  "non_health_sentences_with_no_symptom_found": "47/47",
+  "extractor_test_microF1_ml_only": 0.9889,
+  "extractor_test_microF1_ml_plus_phrases": 0.9849,
+  "extractor_test_exact_set_match": 0.9388,
+  "extractor_hard_microF1_ml_only": 0.9212,
+  "extractor_hard_microF1_ml_plus_phrases": 0.9326,
+  "extractor_hard_exact_set_match": 0.8017,
+  "non_health_sentences_with_no_symptom_found": "363/363",
   "held_out_ood_no_symptom_found": "16/16",
   "triage_eval_patterns": 138,
   "top1_by_questions": {
-    "0": 0.413,
-    "1": 0.507,
-    "2": 0.63,
-    "3": 0.659,
-    "4": 0.732,
-    "6": 0.725,
-    "8": 0.79,
-    "10": 0.826,
-    "12": 0.891
+    "0": 0.37,
+    "1": 0.449,
+    "2": 0.522,
+    "3": 0.638,
+    "4": 0.659,
+    "6": 0.797,
+    "8": 0.884,
+    "10": 0.942,
+    "12": 0.971
   },
   "top3_by_questions": {
     "0": 0.667,
-    "1": 0.833,
-    "2": 0.899,
-    "3": 0.913,
-    "4": 0.92,
-    "6": 0.949,
-    "8": 0.957,
-    "10": 0.971,
-    "12": 0.964
+    "1": 0.754,
+    "2": 0.819,
+    "3": 0.833,
+    "4": 0.87,
+    "6": 0.906,
+    "8": 0.942,
+    "10": 0.964,
+    "12": 0.978
   },
   "default_rule": {
-    "top1": 0.826,
-    "top3": 0.971,
-    "avg_questions": 9.74
+    "top1": 0.884,
+    "top3": 0.942,
+    "avg_questions": 5.49
   }
 }

@@ -69,6 +69,26 @@ def sentence(symptoms, rng, noise):
     return t, script
 
 
+NAMES_RO = ("zubair ali ahmed ahsan hamza usman bilal hassan hussain talha umar omar faisal imran kamran adnan saad saim sara ayesha fatima zainab maryam hina "
+            "bushra noor asad danish junaid waqas shahid tariq rashid sajid nadeem naveed irfan fahad zeeshan owais rizwan haris abdullah ibrahim "
+            "ismail yousaf yusuf anas talal sohail kashif asif arslan salman shoaib hello hi hey test testing ok okay thanks thank you bye good morning "
+            "abc xyz qwerty asdf lahore karachi islamabad pakistan university project demo trial check one two three name mera naam hai yaar bhai dost").split()
+NAMES_UR = "زبیر علی احمد احسن حمزہ عثمان بلال حسن حسین طلحہ عمر فیصل عمران کامران عدنان سعد سارہ عائشہ فاطمہ زینب مریم ہیلو ٹیسٹ شکریہ خدا حافظ ٹھیک ہے جی اچھا لاہور کراچی پاکستان میرا نام ہے دوست بھائی".split()
+
+
+def name_negatives(rng, n):
+    out = []
+    for _ in range(n):
+        if rng.random() < 0.6:
+            w = [rng.choice(NAMES_RO) for _ in range(rng.choice([1, 1, 2, 3]))]
+            t = " ".join(w); out.append((t.title() if rng.random() < .3 else t, "", "ro"))
+        else:
+            t = " ".join(rng.choice(NAMES_UR) for _ in range(rng.choice([1, 1, 2, 3]))); out.append((t, "", "ur"))
+    for _ in range(n // 4):
+        out.append(("".join(rng.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(rng.randint(3, 9))), "", "ro"))
+    return out
+
+
 def make_nlu(pat, n, seed, noise):
     rng = random.Random(seed)
     rows = []
@@ -86,6 +106,7 @@ def make_nlu(pat, n, seed, noise):
         pre = rng.choice(L.PREFIX_UR if sc == "ur" else L.PREFIX_RO)
         t = " ".join(x for x in [pre, rng.choice(src)] if x)
         rows.append((typo(t, rng, noise * 0.06) if sc == "ro" else t, "", sc))
+    rows += name_negatives(rng, max(300, n // 12))                           # names, greetings, random words: must give NO symptom
     return pd.DataFrame(rows, columns=["text", "symptoms", "script"]).drop_duplicates("text").sample(frac=1, random_state=seed)
 
 
