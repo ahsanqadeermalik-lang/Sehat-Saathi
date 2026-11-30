@@ -299,9 +299,9 @@ function render(d){
 function renderResult(d){
   const top = d.predictions[0], tags = a => a.map(x => `<span class="tag">${esc(x)}</span>`).join('');
   const emerg = d.serious ? `<div class="card emergency" style="margin:6px 0 10px"><h2>⚠ سنگین بیماری کا خدشہ</h2><p>فوراً ریسکیو 1122 پر کال کریں یا ہسپتال جائیں۔</p><a class="call" href="tel:1122">📞 ریسکیو 1122 پر کال کریں</a></div>` : '';
-  addBubble(`${emerg}<p class="label">${d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
-    <h2>${esc(top.name_ur)}</h2><div class="en">${esc(top.name_en)}</div>
-    <div style="margin-top:6px">${d.predictions.map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
+  addBubble(`${emerg}<p class="label">${d.general ? 'کوئی ایک واضح بیماری نہیں ملی (تشخیص نہیں)' : d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
+    <h2>${d.general ? 'عمومی رہنمائی: ہلکی وائرل بیماری / نزلہ زکام کا امکان' : esc(top.name_ur)}</h2>${d.general ? '' : `<div class="en">${esc(top.name_en)}</div>`}
+    <div style="margin-top:6px">${(d.general ? [] : d.predictions).map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
     <p class="label" style="margin-top:8px">آپ نے بتایا</p><div>${tags(d.present_ur)}</div>
     <p class="label" style="margin-top:10px">گھر پر خیال</p><ul>${d.advice.home.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <div class="warn"><b>فوراً ڈاکٹر کے پاس جائیں اگر:</b><ul>${d.advice.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -333,21 +333,21 @@ let nativeTimer = null, nativeAlts = [];
 async function nativeAsr(){
   const P = Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition;
   if (!P) { setStatus('ایپ میں آواز کا پلگ اِن نہیں ملا۔ لکھیں یا علامات چنیں۔', true); return; }
-  const done = async () => {
+  const done = () => {
     clearTimeout(nativeTimer); if (!listening) return; listening = false; $('mic').classList.remove('listening');
-    try { await P.stop(); await P.removeAllListeners(); } catch {}
     const alts = nativeAlts.slice(); nativeAlts = [];
+    try { P.stop().catch(() => {}); P.removeAllListeners().catch(() => {}); } catch {}      // fire and forget: never block the chat on it
     if (alts.length) heard(alts); else setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true);
   };
   try {
-    if (listening) { await done(); return; }
+    if (listening) { done(); return; }
     const perm = await P.requestPermissions();
     if (perm.speechRecognition !== 'granted') { setStatus(ERR['not-allowed'], true); return; }
     nativeAlts = []; listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں');
     await P.addListener('partialResults', d => {                 // live text; finish ~1.2 s after the person stops talking
       const m = (d.matches || []).map(x => x.trim()).filter(Boolean); if (!m.length) return;
       nativeAlts = m; setStatus('«' + m[0] + '»');
-      clearTimeout(nativeTimer); nativeTimer = setTimeout(done, 1200);
+      clearTimeout(nativeTimer); nativeTimer = setTimeout(done, 1100);
     });
     await P.start({ language: 'ur-PK', maxResults: 5, partialResults: true, popup: false });
     nativeTimer = setTimeout(done, 8000);                       // nothing heard at all

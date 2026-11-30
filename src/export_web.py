@@ -72,7 +72,7 @@ model = dict(
     safety=dict(flags=[dict(type=k, label=l, pats=p) for k, l, p in S.RED_FLAGS],
                 mental=dict(type=S.MENTAL[0], pats=S.MENTAL[1]), emergency_msg=S.EMERGENCY_MSG, mental_msg=S.MENTAL_MSG),
     messages=dict(safety_q=T.SAFETY_Q, unclear=T.UNCLEAR, emergency=T.EMERGENCY_MSG),
-    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, prior=[T.PRIOR[c] for c in classes], prior_exp=T.PRIOR_EXP, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
+    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, prior=[T.PRIOR[c] for c in classes], prior_exp=T.PRIOR_EXP, absent_w=T.ABSENT_W, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
     extractor=dict(bias=[round(float(b), 4) for b in B], feat=feat),
 )
 out = ROOT / "app/static/model.json"

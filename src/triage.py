@@ -22,7 +22,8 @@ from safety import check_red_flags  # noqa: E402
 SYMPTOMS = L.SYMPTOMS
 KEYS = list(SYMPTOMS)
 K2I = {k: i for i, k in enumerate(KEYS)}
-STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 10, 2, 0.02
+STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 6, 2, 0.02
+ABSENT_W = 0.5             # a spoken 'no' is weaker evidence than a spoken 'yes' (people forget / mild cases)
 W_KAGGLE, LEAK, TEMP = 0.5, 0.08, 0.4   # tuned in src/tune_triage.py
 CHEST_COMBO = {"sweating", "breathlessness", "cold_hands_feet", "fast_heart_rate", "dizziness", "nausea"}
 PRIOR = {  # rough everyday-frequency weights for a Pakistani outpatient (ASSUMPTION, draft - needs doctor review)
@@ -104,7 +105,7 @@ class Triage:
     def posterior(self, present, absent):
         logp = np.zeros(len(self.classes))
         for s in present: logp += np.log(self.theta[:, K2I[s]])
-        for s in absent: logp += np.log(1 - self.theta[:, K2I[s]])
+        for s in absent: logp += ABSENT_W * np.log(1 - self.theta[:, K2I[s]])
         logp = logp * self.temp + self.logprior              # calibration (Naive Bayes is over-confident) + everyday-frequency prior
         p = np.exp(logp - logp.max())
         return p / p.sum()
@@ -124,7 +125,7 @@ class Triage:
             p_yes = float((post * th).sum())
             if not 1e-6 < p_yes < 1 - 1e-6:
                 continue
-            gain = h0 - (p_yes * entropy(self._upd(post, th)) + (1 - p_yes) * entropy(self._upd(post, 1 - th)))
+            gain = h0 - (p_yes * entropy(self._upd(post, th)) + (1 - p_yes) * entropy(self._upd(post, (1 - th) ** ABSENT_W)))
             if gain > best[1] + 1e-9:                     # exact ties (identical symptoms) keep the first -> same as the JS engine
                 best = (k, gain)
         return best

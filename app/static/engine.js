@@ -67,7 +67,7 @@
   const entropy = p => -p.reduce((s, x) => { x = Math.min(Math.max(x, 1e-12), 1); return s + x * Math.log2(x); }, 0);
   function posterior(present, absent) {
     const lp = CLS.map((_, c) => {
-      let s = 0; present.forEach(k => s += Math.log(M.theta[c][KI[k]])); absent.forEach(k => s += Math.log(1 - M.theta[c][KI[k]])); return s * M.params.temp + M.params.prior_exp * Math.log(M.params.prior[c]); });
+      let s = 0; present.forEach(k => s += Math.log(M.theta[c][KI[k]])); absent.forEach(k => s += M.params.absent_w * Math.log(1 - M.theta[c][KI[k]])); return s * M.params.temp + M.params.prior_exp * Math.log(M.params.prior[c]); });
     const mx = Math.max(...lp), e = lp.map(x => Math.exp(x - mx)), z = e.reduce((a, b) => a + b, 0);
     return e.map(x => x / z);
   }
@@ -78,7 +78,7 @@
       const j = KI[k]; let py = 0; for (let c = 0; c < CLS.length; c++) py += post[c] * M.theta[c][j];
       if (!(py > 1e-6 && py < 1 - 1e-6)) continue;
       const T_ = M.params.temp, nz = a => { const z = a.reduce((x, y) => x + y, 0); return a.map(x => x / z); };
-      const yes = nz(post.map((p, c) => p * Math.pow(M.theta[c][j], T_))), no = nz(post.map((p, c) => p * Math.pow(1 - M.theta[c][j], T_)));
+      const yes = nz(post.map((p, c) => p * Math.pow(M.theta[c][j], T_))), no = nz(post.map((p, c) => p * Math.pow(1 - M.theta[c][j], T_ * M.params.absent_w)));
       const gain = h0 - (py * entropy(yes) + (1 - py) * entropy(no));
       if (gain > best[1] + 1e-9) best = [k, gain];
     }
@@ -140,8 +140,15 @@
     r.predictions.forEach(p => { const c = M.kb[p.label]; p.name_ur = c.ur; p.name_en = c.en; });
     const top = M.kb[r.predictions[0].label]; r.sure = r.predictions[0].confidence >= 0.45;
     r.advice = { home: top.home, warn: top.warn, doctor: top.doctor }; r.disclaimer = M.disclaimer;
-    const intro = r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
-    const parts = [intro, 'گھر پر خیال: ' + top.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + top.warn.join('، ') + '۔', top.doctor, M.disclaimer];
+    r.general = r.predictions[0].confidence < 0.25 && !r.serious;      // no clear disease -> general guidance instead of naming one
+    if (r.general) {
+      const fever = (r.state.present || []).includes('fever');
+      r.advice = { home: ['آرام کریں اور نیند پوری لیں', 'پانی، شربت، سوپ اور ہلکی غذا لیں', fever ? 'ماتھے پر ٹھنڈے پانی کی پٹیاں رکھیں اور ہلکے کپڑے پہنیں' : 'گرم پانی / چائے اور بھاپ لیں'],
+        warn: ['بخار تین دن سے زیادہ رہے یا بہت تیز ہو', 'سانس لینے میں دشواری، سینے میں درد', 'جسم پر دھبے یا گردن اکڑ جائے', 'مسلسل الٹیاں، بے ہوشی یا شدید کمزوری'],
+        doctor: 'علامات بڑھیں، یا چھوٹے بچے، بزرگ یا حاملہ خاتون کو ہوں تو جلد ڈاکٹر سے ملیں۔' };
+    }
+    const intro = r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
+    const parts = [intro, 'گھر پر خیال: ' + r.advice.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + r.advice.warn.join('، ') + '۔', r.advice.doctor, M.disclaimer];
     if (r.serious) parts.unshift(M.messages.emergency);
     r.answer_ur = parts.join(' '); r.speak_ur = r.answer_ur; return r;
   }
