@@ -62,3 +62,8 @@ Retrain everything: `pip install torch matplotlib seaborn python-docx` then
 - Honest numbers: leave-one-pattern-out top-1 0.83 / top-3 0.97; author-written textbook benchmark top-1 ~0.84 / top-3 ~0.98
   (NOT independent of the profiles, treat as sanity check only). Mixed/contradictory symptoms now give spread-out, low-confidence results.
 - Chest pain + sweating/breathlessness/etc. always triggers the emergency advice.
+
+## v7 fixes
+- Added an everyday-frequency prior over diseases (`PRIOR` in `src/triage.py`, softened with exponent 0.5; an ASSUMPTION that needs doctor review), so a single common symptom such as fever no longer points to rare diseases (e.g. UTI).
+- Textbook sanity benchmark with the prior: top-1 0.81 / top-3 0.97.
+- Voice: whatever the phone hears is now always sent to the chat (previously it only filled the text box when no symptom was recognised). Extra spellings of how Urdu speech recognition writes "fever", "headache", etc. were added.

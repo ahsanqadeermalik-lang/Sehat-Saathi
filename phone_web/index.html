@@ -362,17 +362,13 @@ function startAsr(){
 }
 // what did the phone hear?  Show it, pick the best alternative, and let the person correct it if nothing makes sense
 function heard(alts){
-  if (!alts.length || alts[0].length < 2) { setStatus('کچھ سمجھ نہیں آیا۔ دوبارہ بولیں، یا لکھ کر / علامات چن کر بتائیں۔', true); return; }
+  alts = (alts || []).map(a => (a || '').trim()).filter(Boolean);
+  if (!alts.length) { setStatus('کچھ سمجھ نہیں آیا۔ دوبارہ بولیں، یا لکھ کر / علامات چن کر بتائیں۔', true); return; }
   let text;
-  if (pending) { text = alts.find(a => Engine.parseYesNo(a)) || Engine.bestAlt(alts); }
+  if (pending) text = alts.find(a => Engine.parseYesNo(a)) || Engine.bestAlt(alts);
   else text = Engine.bestAlt(alts);
-  const understood = pending ? (Engine.parseYesNo(text) || Engine.extract(text).size || Engine.redFlags(text)) : (Engine.extract(text).size || Engine.redFlags(text));
-  if (!understood) {
-    setStatus('', false);
-    addBubble(`<p class="label">میں نے یہ سنا</p><p style="margin:0">«${esc(text)}»</p><p class="small" style="margin:0">اس میں مجھے کوئی علامت نہیں ملی۔ دوبارہ بولیں، نیچے درست کر کے لکھیں، یا <b>"علامات"</b> والے حصے سے چنیں۔</p>`, 'bot');
-    $('typed').value = text; return;
-  }
-  sendText(text);
+  setStatus('');
+  sendText(text);                       // always continue the chat; if no symptom is found the assistant says so and asks again
 }
 
 /* ---------- text to speech ---------- */

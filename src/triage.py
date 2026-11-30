@@ -25,6 +25,11 @@ K2I = {k: i for i, k in enumerate(KEYS)}
 STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 10, 2, 0.02
 W_KAGGLE, LEAK, TEMP = 0.5, 0.08, 0.4   # tuned in src/tune_triage.py
 CHEST_COMBO = {"sweating", "breathlessness", "cold_hands_feet", "fast_heart_rate", "dizziness", "nausea"}
+PRIOR = {  # rough everyday-frequency weights for a Pakistani outpatient (ASSUMPTION, draft - needs doctor review)
+    "common_cold": .20, "gastroenteritis": .12, "typhoid": .08, "allergy": .06, "uti": .06, "gerd": .06, "malaria": .05, "dengue": .05,
+    "hypertension": .05, "diabetes": .05, "asthma": .04, "pneumonia": .04, "migraine": .04, "peptic_ulcer": .03, "jaundice": .02,
+    "hepatitis_a": .02, "tuberculosis": .02, "chickenpox": .02, "hypothyroidism": .02, "heart_attack": .015, "stroke": .01}
+PRIOR_EXP = 0.5            # soften the prior so the symptoms still decide
 SERIOUS_P = 0.30           # if total probability of a time-critical disease exceeds this -> emergency advice
 
 SAFETY_Q = "ایک ضروری سوال: کیا آپ کو ان میں سے کوئی بات ہے: سینے میں شدید درد، سانس لینے میں سخت دشواری، بے ہوشی، یا خون کی قے؟"
@@ -82,6 +87,7 @@ class Triage:
         self.extractor, self.theta, self.classes = d["extractor"], d["theta"], d["classes"]
         self.thr = d.get("threshold", 0.5)
         self.temp = d.get("temp", TEMP)
+        self.logprior = PRIOR_EXP * np.log(np.array([PRIOR[c] for c in self.classes]))
         self.serious = [i for i, c in enumerate(self.classes) if c in L.EMERGENCY_DISEASES]
         self.phrases = [(normalize(ph), k) for k, (ur, ro) in SYMPTOMS.items() for ph in ur + ro]
 
@@ -99,7 +105,7 @@ class Triage:
         logp = np.zeros(len(self.classes))
         for s in present: logp += np.log(self.theta[:, K2I[s]])
         for s in absent: logp += np.log(1 - self.theta[:, K2I[s]])
-        logp *= self.temp                                   # calibration: Naive Bayes is over-confident
+        logp = logp * self.temp + self.logprior              # calibration (Naive Bayes is over-confident) + everyday-frequency prior
         p = np.exp(logp - logp.max())
         return p / p.sum()
 

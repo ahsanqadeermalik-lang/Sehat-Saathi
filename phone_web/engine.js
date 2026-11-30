@@ -67,7 +67,7 @@
   const entropy = p => -p.reduce((s, x) => { x = Math.min(Math.max(x, 1e-12), 1); return s + x * Math.log2(x); }, 0);
   function posterior(present, absent) {
     const lp = CLS.map((_, c) => {
-      let s = 0; present.forEach(k => s += Math.log(M.theta[c][KI[k]])); absent.forEach(k => s += Math.log(1 - M.theta[c][KI[k]])); return s * M.params.temp; });
+      let s = 0; present.forEach(k => s += Math.log(M.theta[c][KI[k]])); absent.forEach(k => s += Math.log(1 - M.theta[c][KI[k]])); return s * M.params.temp + M.params.prior_exp * Math.log(M.params.prior[c]); });
     const mx = Math.max(...lp), e = lp.map(x => Math.exp(x - mx)), z = e.reduce((a, b) => a + b, 0);
     return e.map(x => x / z);
   }

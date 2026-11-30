@@ -34,6 +34,13 @@ SECTIONS = [
 assert sorted(k for s in SECTIONS for k in s[3]) == sorted(L.SYMPTOMS), "every symptom must be in exactly one section"
 
 d = joblib.load(ROOT / "models/triage.joblib")
+# how Urdu speech recognition often writes English / mispronounced words (added as extra exact phrases)
+EXTRA = {"fever": ["فیور", "فافور", "فیوور", "فیور ہے", "تپ", "حرارت", "جسم گرم", "ٹمپریچر", "ٹیمپریچر"],
+         "headache": ["ہیڈک", "ہیڈ ایک", "سر پھٹ رہا", "سر بھاری"], "cough": ["کف", "کھانسی", "کھانسا"],
+         "vomiting": ["الٹیاں", "الٹی", "ومٹ"], "diarrhoea": ["دست", "ڈائریا", "پتلے پاخانے", "پیچش"],
+         "body_ache": ["بدن درد", "جسم درد", "بدن ٹوٹ", "ہڈیاں درد"], "runny_nose": ["نزلہ", "زکام", "ناک بہ"],
+         "sneezing": ["چھینکیں", "چھینک"], "chest_pain": ["سینے میں درد", "سینہ درد"], "abdominal_pain": ["پیٹ درد", "پیٹ میں مروڑ", "معدے میں درد"],
+         "nausea": ["جی متلا", "متلی", "جی خراب"], "weakness_one_side": ["آدھا جسم", "ایک طرف کمزوری"]}
 ext, theta, classes = d["extractor"], d["theta"], d["classes"]
 tf, clf = ext.named_steps["tf"], ext.named_steps["clf"]
 vocab, idf = tf.vocabulary_, tf.idf_
@@ -58,14 +65,14 @@ for i, c in enumerate(classes):
 
 model = dict(
     keys=T.KEYS, classes=classes, theta=[[round(float(x), 4) for x in r] for r in theta],
-    symptoms={k: dict(ur=v[0], ro=v[1], q=T.question_ur(k)) for k, v in L.SYMPTOMS.items()},
+    symptoms={k: dict(ur=v[0], ro=v[1] + EXTRA.get(k, []), q=T.question_ur(k)) for k, v in L.SYMPTOMS.items()},
     sections=[dict(id=s[0], icon=s[1], title=s[2], keys=s[3]) for s in SECTIONS],
     diseases=diseases, kb=kb["conditions"], disclaimer=kb["disclaimer"],
     yes=sorted(set(L.YES_WORDS)), no=sorted(set(L.NO_WORDS)), unknown=sorted(set(L.UNKNOWN_WORDS)),
     safety=dict(flags=[dict(type=k, label=l, pats=p) for k, l, p in S.RED_FLAGS],
                 mental=dict(type=S.MENTAL[0], pats=S.MENTAL[1]), emergency_msg=S.EMERGENCY_MSG, mental_msg=S.MENTAL_MSG),
     messages=dict(safety_q=T.SAFETY_Q, unclear=T.UNCLEAR, emergency=T.EMERGENCY_MSG),
-    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
+    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, prior=[T.PRIOR[c] for c in classes], prior_exp=T.PRIOR_EXP, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
     extractor=dict(bias=[round(float(b), 4) for b in B], feat=feat),
 )
 out = ROOT / "app/static/model.json"
