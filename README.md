@@ -67,3 +67,8 @@ Retrain everything: `pip install torch matplotlib seaborn python-docx` then
 - Added an everyday-frequency prior over diseases (`PRIOR` in `src/triage.py`, softened with exponent 0.5; an ASSUMPTION that needs doctor review), so a single common symptom such as fever no longer points to rare diseases (e.g. UTI).
 - Textbook sanity benchmark with the prior: top-1 0.81 / top-3 0.97.
 - Voice: whatever the phone hears is now always sent to the chat (previously it only filled the text box when no symptom was recognised). Extra spellings of how Urdu speech recognition writes "fever", "headache", etc. were added.
+
+## v10 (presentation build)
+- Sharper probabilities (temperature 0.9, 'no' answers weigh half of 'yes', up to 8 questions). Dialogue simulation on the author-written textbook patients: top-1 0.79, top-3 0.98 (sanity check only, not independent).
+- Three result types: a named disease (with confidence), "general viral/cold guidance" (only for mild cold-like symptoms with no clear disease), and "does not match - see a doctor" for unusual combinations.
+- Always-urgent combos: chest pain + sweating/breathlessness/etc., one-sided weakness, stiff neck + fever/headache/nausea.

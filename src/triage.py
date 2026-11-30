@@ -22,9 +22,9 @@ from safety import check_red_flags  # noqa: E402
 SYMPTOMS = L.SYMPTOMS
 KEYS = list(SYMPTOMS)
 K2I = {k: i for i, k in enumerate(KEYS)}
-STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 6, 2, 0.02
+STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 8, 2, 0.02
 ABSENT_W = 0.5             # a spoken 'no' is weaker evidence than a spoken 'yes' (people forget / mild cases)
-W_KAGGLE, LEAK, TEMP = 0.5, 0.08, 0.4   # tuned in src/tune_triage.py
+W_KAGGLE, LEAK, TEMP = 0.5, 0.08, 0.9   # tuned in src/tune_triage.py
 CHEST_COMBO = {"sweating", "breathlessness", "cold_hands_feet", "fast_heart_rate", "dizziness", "nausea"}
 PRIOR = {  # rough everyday-frequency weights for a Pakistani outpatient (ASSUMPTION, draft - needs doctor review)
     "common_cold": .20, "gastroenteritis": .12, "typhoid": .08, "allergy": .06, "uti": .06, "gerd": .06, "malaria": .05, "dengue": .05,
@@ -63,6 +63,12 @@ def parse_yes_no(text):
     if t in _NO or t.split()[0] in {"نہیں", "nahi", "nahin", "nai", "no"}: return "no"
     if t in _YES or t.split()[0] in {"ہاں", "haan", "han", "جی", "ji", "jee", "yes", "bilkul"}: return "yes"
     return None
+
+
+def red_symptom_combo(present):
+    """Symptom combinations that must always trigger an urgent-care warning, whatever the model says."""
+    p = set(present)
+    return ("chest_pain" in p and bool(p & CHEST_COMBO)) or "weakness_one_side" in p or ("stiff_neck" in p and bool(p & {"fever", "headache", "nausea", "vomiting", "chills"}))
 
 
 def entropy(p):
@@ -184,7 +190,7 @@ class Triage:
             return dict(type="safety", question_ur=SAFETY_Q, state=st)
         order = sorted(range(len(post)), key=lambda i: (-post[i], i))[:3]     # deterministic tie-break (same as the JS engine)
         serious_p = float(post[self.serious].sum()) if self.serious else 0.0
-        return dict(type="result", state=st, serious=(serious_p >= SERIOUS_P) or ('chest_pain' in present and bool(present & CHEST_COMBO)), serious_p=round(serious_p, 3),
+        return dict(type="result", state=st, serious=(serious_p >= SERIOUS_P) or red_symptom_combo(present), serious_p=round(serious_p, 3),
                     predictions=[dict(label=self.classes[i], confidence=round(float(post[i]), 3)) for i in order],
                     present_ur=[symptom_ur(k) for k in sorted(present)], absent_ur=[symptom_ur(k) for k in sorted(absent)])
 

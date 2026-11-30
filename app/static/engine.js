@@ -131,7 +131,7 @@
 
     const order = post.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3);
     const serious_p = SERIOUS.reduce((s, i) => s + post[i], 0);
-    const r = { type: 'result', state: st, serious: serious_p >= P.serious_p || (present.has('chest_pain') && P.chest_combo.some(k => present.has(k))), serious_p: Math.round(serious_p * 1000) / 1000,
+    const r = { type: 'result', state: st, serious: serious_p >= P.serious_p || (present.has('chest_pain') && P.chest_combo.some(k => present.has(k))) || present.has('weakness_one_side') || (present.has('stiff_neck') && ['fever', 'headache', 'nausea', 'vomiting', 'chills'].some(k => present.has(k))), serious_p: Math.round(serious_p * 1000) / 1000,
       predictions: order.map(([p, i]) => ({ label: CLS[i], confidence: Math.round(p * 1000) / 1000 })),
       present_ur: [...present].sort().map(k => M.symptoms[k].ur[0]), absent_ur: [...absent].sort().map(k => M.symptoms[k].ur[0]) };
     return buildResult(r);
@@ -140,14 +140,22 @@
     r.predictions.forEach(p => { const c = M.kb[p.label]; p.name_ur = c.ur; p.name_en = c.en; });
     const top = M.kb[r.predictions[0].label]; r.sure = r.predictions[0].confidence >= 0.45;
     r.advice = { home: top.home, warn: top.warn, doctor: top.doctor }; r.disclaimer = M.disclaimer;
-    r.general = r.predictions[0].confidence < 0.25 && !r.serious;      // no clear disease -> general guidance instead of naming one
+    const MILD = ['fever', 'cough', 'runny_nose', 'sneezing', 'congestion', 'throat_irritation', 'headache', 'body_ache', 'fatigue', 'chills', 'malaise', 'watering_eyes'];
+    const pres = r.state.present || [], low = r.predictions[0].confidence < 0.25 && !r.serious;
+    r.general = low && pres.every(k => MILD.includes(k));        // only mild, cold-like symptoms and no clear disease -> general viral/cold guidance
+    const ci = CLS.indexOf(r.predictions[0].label), cover = pres.length ? pres.filter(k => M.theta[ci][KI[k]] >= 0.3).length / pres.length : 0;
+    r.unmatched = low && !r.general && cover < 0.6;            // if the top disease explains most symptoms, still name it (as a low-confidence possibility)                             // unusual mix -> do NOT pretend; say it does not match and send to a doctor
     if (r.general) {
-      const fever = (r.state.present || []).includes('fever');
+      const fever = pres.includes('fever');
       r.advice = { home: ['آرام کریں اور نیند پوری لیں', 'پانی، شربت، سوپ اور ہلکی غذا لیں', fever ? 'ماتھے پر ٹھنڈے پانی کی پٹیاں رکھیں اور ہلکے کپڑے پہنیں' : 'گرم پانی / چائے اور بھاپ لیں'],
         warn: ['بخار تین دن سے زیادہ رہے یا بہت تیز ہو', 'سانس لینے میں دشواری، سینے میں درد', 'جسم پر دھبے یا گردن اکڑ جائے', 'مسلسل الٹیاں، بے ہوشی یا شدید کمزوری'],
         doctor: 'علامات بڑھیں، یا چھوٹے بچے، بزرگ یا حاملہ خاتون کو ہوں تو جلد ڈاکٹر سے ملیں۔' };
+    } else if (r.unmatched) {
+      r.advice = { home: ['آرام کریں اور پانی کافی پئیں', 'اپنی علامات اور ان کا وقت لکھ لیں تاکہ ڈاکٹر کو بتا سکیں'],
+        warn: ['علامات تیزی سے بڑھیں', 'سانس لینے میں دشواری یا سینے میں درد', 'بے ہوشی، شدید کمزوری یا مسلسل الٹیاں'],
+        doctor: 'آپ کی علامات کا ملاپ ان بیماریوں سے واضح نہیں ملتا جو یہ ایپ جانتی ہے۔ اس لیے بہتر ہے کہ جلد کسی ڈاکٹر سے معائنہ کروائیں۔' };
     }
-    const intro = r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
+    const intro = r.unmatched ? 'آپ کی علامات کا ملاپ مجھے کسی ایک جانی پہچانی بیماری سے واضح نہیں ملا، اس لیے میں اندازہ نہیں لگاؤں گا۔ ڈاکٹر سے معائنہ ضروری ہے۔' : r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
     const parts = [intro, 'گھر پر خیال: ' + r.advice.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + r.advice.warn.join('، ') + '۔', r.advice.doctor, M.disclaimer];
     if (r.serious) parts.unshift(M.messages.emergency);
     r.answer_ur = parts.join(' '); r.speak_ur = r.answer_ur; return r;

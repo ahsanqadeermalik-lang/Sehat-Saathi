@@ -299,9 +299,9 @@ function render(d){
 function renderResult(d){
   const top = d.predictions[0], tags = a => a.map(x => `<span class="tag">${esc(x)}</span>`).join('');
   const emerg = d.serious ? `<div class="card emergency" style="margin:6px 0 10px"><h2>⚠ سنگین بیماری کا خدشہ</h2><p>فوراً ریسکیو 1122 پر کال کریں یا ہسپتال جائیں۔</p><a class="call" href="tel:1122">📞 ریسکیو 1122 پر کال کریں</a></div>` : '';
-  addBubble(`${emerg}<p class="label">${d.general ? 'کوئی ایک واضح بیماری نہیں ملی (تشخیص نہیں)' : d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
-    <h2>${d.general ? 'عمومی رہنمائی: ہلکی وائرل بیماری / نزلہ زکام کا امکان' : esc(top.name_ur)}</h2>${d.general ? '' : `<div class="en">${esc(top.name_en)}</div>`}
-    <div style="margin-top:6px">${(d.general ? [] : d.predictions).map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
+  addBubble(`${emerg}<p class="label">${d.unmatched ? 'علامات واضح میل نہیں کھاتیں (تشخیص نہیں)' : d.general ? 'کوئی ایک واضح بیماری نہیں ملی (تشخیص نہیں)' : d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
+    <h2>${d.unmatched ? 'براہِ کرم ڈاکٹر سے معائنہ کروائیں' : d.general ? 'عمومی رہنمائی: ہلکی وائرل بیماری / نزلہ زکام کا امکان' : esc(top.name_ur)}</h2>${(d.general || d.unmatched) ? '' : `<div class="en">${esc(top.name_en)}</div>`}
+    <div style="margin-top:6px">${((d.general || d.unmatched) ? [] : d.predictions).map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
     <p class="label" style="margin-top:8px">آپ نے بتایا</p><div>${tags(d.present_ur)}</div>
     <p class="label" style="margin-top:10px">گھر پر خیال</p><ul>${d.advice.home.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <div class="warn"><b>فوراً ڈاکٹر کے پاس جائیں اگر:</b><ul>${d.advice.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
