@@ -11,6 +11,9 @@ model = (S / "model.json").read_text(encoding="utf-8")
 html = html.replace('<script src="engine.js"></script>', f"<script>{engine}</script>\n<script>window.__MODEL__={model};</script>")
 for tag in ('<link rel="manifest" href="manifest.webmanifest">',):
     html = html.replace(tag, "")
+import base64
+for f in (S / "fonts").glob("*.woff2"):
+    html = html.replace(f"url(fonts/{f.name})", "url(data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode() + ")")
 (ROOT / "Sehat_Saathi_standalone.html").write_text(html, encoding="utf-8")
 dist = ROOT / "phone_web"
 if dist.exists(): shutil.rmtree(dist)
