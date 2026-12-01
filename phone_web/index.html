@@ -390,14 +390,16 @@ function stopMeter(){
   meter.stream = null; meter.ctx = null; $('mic').style.boxShadow = '';
 }
 function startAsr(){
-  rec = new SR(); rec.lang = asrLang; rec.interimResults = true; rec.maxAlternatives = 5; let got = false;
+  rec = new SR(); rec.lang = asrLang; rec.interimResults = true; rec.maxAlternatives = 5; let got = false, heardSound = false, heardSpeech = false;
+  rec.onsoundstart = () => { heardSound = true; }; rec.onspeechstart = () => { heardSpeech = true; };   // diagnostics WITHOUT opening a second microphone stream (that blocks Chrome's recogniser on some Windows PCs)
   rec.onstart = () => { listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں'); };
-  rec.onend = () => { const pk = meter.peak; stopMeter(); listening = false; rec = null; $('mic').classList.remove('listening'); if (!got && $('status').textContent.startsWith('میں سن')) setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true); };
+  rec.onend = () => { listening = false; rec = null; $('mic').classList.remove('listening'); if (!got && $('status').textContent.startsWith('میں سن')) setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true); };
   rec.onerror = e => {
     got = true;
     if (e.error === 'language-not-supported' && asrLang === 'ur-PK') { asrLang = 'ur-IN'; setStatus('دوسری اردو کوشش…'); setTimeout(startAsr, 200); return; }
-    if (e.error === 'no-speech' || e.error === 'audio-capture') { const dead = meter.peak < 0.02;
-      setStatus(dead ? 'مائیک کو آپ کی آواز نہیں مل رہی۔ Windows میں Settings ← Sound ← Input میں صحیح مائیک چنیں، اس کا والیوم بڑھائیں اور Mute ہٹائیں۔ تب تک لکھ کر یا علامات چن کر بتائیں۔' : 'آواز آئی مگر پہچانی نہیں گئی۔ مائیک دبا کر فوراً صاف بولیں۔', true); return; }
+    if (e.error === 'no-speech' && heardSound && asrLang === 'ur-PK') { asrLang = 'ur-IN'; setStatus('دوبارہ کوشش… بولیں'); setTimeout(startAsr, 250); return; }   // Chrome heard sound but returned no text: try the other Urdu model once
+    if (e.error === 'no-speech' || e.error === 'audio-capture') { const dead = !heardSound;
+      setStatus(dead ? 'مائیک کو آپ کی آواز نہیں مل رہی۔ Windows میں Settings ← Sound ← Input میں صحیح مائیک چنیں، اس کا والیوم بڑھائیں اور Mute ہٹائیں۔ تب تک لکھ کر یا علامات چن کر بتائیں۔' : 'آواز آئی مگر Chrome کی اردو سروس نے متن نہیں دیا۔ مائیک دبا کر فوراً صاف بولیں؛ نہ چلے تو نیچے لکھیں یا "علامات" سے چنیں (یہ ہمیشہ چلتے ہیں)۔', true); return; }
     const m = ERR[e.error]; setStatus(m !== undefined ? m : 'مائیک کی خرابی: ' + e.error, true);
   };
   rec.onresult = e => {
@@ -405,7 +407,6 @@ function startAsr(){
     if (!r.isFinal) { setStatus('«' + (alts[0] || '') + '»'); return; }
     got = true; heard(alts);
   };
-  startMeter();
   try { rec.start(); } catch { setStatus('مائیک شروع نہیں ہو سکا، دوبارہ دبائیں', true); }
 }
 // what did the phone hear?  Show it, pick the best alternative, and let the person correct it if nothing makes sense
