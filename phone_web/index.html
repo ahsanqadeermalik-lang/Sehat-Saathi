@@ -381,15 +381,43 @@ function heard(alts){
 }
 
 /* ---------- text to speech ---------- */
-let audioEl = null;
-function stopSpeaking(){ try { speechSynthesis.cancel(); } catch {} if (audioEl) { audioEl.pause(); audioEl = null; } }
+let audioEl = null, speakToken = 0;
+const isNative = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+function stopSpeaking(){
+  speakToken++;
+  try { speechSynthesis.cancel(); } catch {}
+  try { const T = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech; if (T) T.stop(); } catch {}
+  if (audioEl) { try { audioEl.pause(); } catch {} audioEl = null; }
+}
+function chunks(text){                                  // short pieces (<= 170 chars) for the online voice
+  const parts = text.replace(/\s+/g, ' ').split(/(?<=[۔.!؟?])\s*/), out = []; let cur = '';
+  for (const p of parts) { if ((cur + ' ' + p).length > 170 && cur) { out.push(cur); cur = p; } else cur = (cur + ' ' + p).trim(); }
+  if (cur) out.push(cur); return out.filter(x => x.trim());
+}
+function playOnline(text, token){                       // Google voice for Urdu (needs internet) - works in any browser and in the app
+  const q = chunks(text); if (!q.length || !navigator.onLine) { speakFail(); return; }
+  let failed = false;
+  const next = () => {
+    if (token !== speakToken || !q.length) return;
+    const a = new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ur&q=' + encodeURIComponent(q.shift()));
+    audioEl = a; a.onended = next; a.onerror = () => { if (!failed) { failed = true; speakFail(); } };
+    a.play().catch(() => { if (!failed) { failed = true; speakFail(); } });
+  };
+  next();
+}
+let failShown = false;
+function speakFail(){ if (!failShown) { failShown = true; setStatus('آواز نہیں چل سکی (انٹرنیٹ یا فون کی اردو آواز درکار ہے)۔ جواب پڑھ لیں۔', true); } }
 function speak(text, force){
   window._last = text; stopSpeaking(); if (!text || (!soundOn && !force)) return;
+  const token = speakToken;
+  const T = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.TextToSpeech;
+  if (isNative() && T) {                                // Android app: phone's own text-to-speech first, online voice if it has no Urdu
+    T.speak({ text, lang: 'ur-PK', rate: 0.9, pitch: 1.0, volume: 1.0, category: 'ambient' }).catch(() => { if (token === speakToken) playOnline(text, token); });
+    return;
+  }
   let v = null; try { v = speechSynthesis.getVoices().find(v => /^ur/i.test(v.lang)); } catch {}
   if (v) { const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .9; speechSynthesis.speak(u); return; }
-  if (!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()) && location.protocol.startsWith('http') && navigator.onLine) {              // optional server voice when running with the Python server
-    audioEl = new Audio('/api/tts?text=' + encodeURIComponent(text)); audioEl.onerror = () => { audioEl = null; }; audioEl.play().catch(() => {});
-  }
+  playOnline(text, token);
 }
 try { speechSynthesis.onvoiceschanged = () => {}; } catch {}
 
