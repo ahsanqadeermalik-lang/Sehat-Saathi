@@ -112,6 +112,8 @@ h1{font-size:19px!important;font-weight:600} h2{font-size:16px!important;font-we
 .sub,.small,.label{font-size:11.5px!important} nav button{font-size:11.5px!important} .call{font-size:16px!important}
 ul{line-height:1.7} li{margin:1px 0}
 .answers{min-width:260px}.answers button{white-space:nowrap;padding:0 6px}
+#thread>.bub.bot:first-child{align-self:center;text-align:center;max-width:100%;width:100%}
+#mic.listening{transition:box-shadow .08s}
 /* ---- (v6 base) ---- */
 body{font-family:"Noto Naskh Arabic","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.7;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 main{padding:6px 12px 0}
@@ -354,13 +356,32 @@ async function nativeAsr(){
     nativeTimer = setTimeout(done, 8000);                       // nothing heard at all
   } catch (e) { listening = false; $('mic').classList.remove('listening'); setStatus('آواز شروع نہیں ہو سکی۔ لکھیں یا علامات چنیں۔', true); }
 }
+let meter = { stream: null, ctx: null, peak: 0, raf: 0 };
+async function startMeter(){                       // shows the mic level on the button, so you can SEE whether the laptop/phone microphone hears you
+  stopMeter(); meter.peak = 0;
+  try {
+    meter.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const C = window.AudioContext || window.webkitAudioContext; meter.ctx = new C();
+    const an = meter.ctx.createAnalyser(); an.fftSize = 512; meter.ctx.createMediaStreamSource(meter.stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const tick = () => { an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128)); const lvl = m / 128;
+      meter.peak = Math.max(meter.peak, lvl); $('mic').style.boxShadow = `0 0 0 ${Math.round(lvl * 40)}px rgba(46,184,153,.28)`; meter.raf = requestAnimationFrame(tick); };
+    tick();
+  } catch (e) { meter.denied = true; }
+}
+function stopMeter(){
+  cancelAnimationFrame(meter.raf); try { meter.stream && meter.stream.getTracks().forEach(t => t.stop()); } catch {} try { meter.ctx && meter.ctx.close(); } catch {}
+  meter.stream = null; meter.ctx = null; $('mic').style.boxShadow = '';
+}
 function startAsr(){
   rec = new SR(); rec.lang = asrLang; rec.interimResults = true; rec.maxAlternatives = 5; let got = false;
   rec.onstart = () => { listening = true; $('mic').classList.add('listening'); setStatus('میں سن رہا ہوں… بولیں'); };
-  rec.onend = () => { listening = false; rec = null; $('mic').classList.remove('listening'); if (!got && $('status').textContent.startsWith('میں سن')) setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true); };
+  rec.onend = () => { const pk = meter.peak; stopMeter(); listening = false; rec = null; $('mic').classList.remove('listening'); if (!got && $('status').textContent.startsWith('میں سن')) setStatus('کچھ سنائی نہیں دیا۔ دوبارہ کوشش کریں۔', true); };
   rec.onerror = e => {
     got = true;
     if (e.error === 'language-not-supported' && asrLang === 'ur-PK') { asrLang = 'ur-IN'; setStatus('دوسری اردو کوشش…'); setTimeout(startAsr, 200); return; }
+    if (e.error === 'no-speech' || e.error === 'audio-capture') { const dead = meter.peak < 0.02;
+      setStatus(dead ? 'مائیک کو آپ کی آواز نہیں مل رہی۔ Windows میں Settings ← Sound ← Input میں صحیح مائیک چنیں، اس کا والیوم بڑھائیں اور Mute ہٹائیں۔ تب تک لکھ کر یا علامات چن کر بتائیں۔' : 'آواز آئی مگر پہچانی نہیں گئی۔ مائیک دبا کر فوراً صاف بولیں۔', true); return; }
     const m = ERR[e.error]; setStatus(m !== undefined ? m : 'مائیک کی خرابی: ' + e.error, true);
   };
   rec.onresult = e => {
@@ -368,6 +389,7 @@ function startAsr(){
     if (!r.isFinal) { setStatus('«' + (alts[0] || '') + '»'); return; }
     got = true; heard(alts);
   };
+  startMeter();
   try { rec.start(); } catch { setStatus('مائیک شروع نہیں ہو سکا، دوبارہ دبائیں', true); }
 }
 // what did the phone hear?  Show it, pick the best alternative, and let the person correct it if nothing makes sense
