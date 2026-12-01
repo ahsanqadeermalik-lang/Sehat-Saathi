@@ -473,6 +473,7 @@ function renderResult(d){
     <p class="label" style="margin-top:10px">گھر پر خیال</p><ul>${d.advice.home.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
     <div class="warn"><b>فوراً ڈاکٹر کے پاس جائیں اگر:</b><ul>${d.advice.warn.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
     <p style="margin:6px 0 0">${esc(d.advice.doctor)}</p><p class="small">${esc(d.disclaimer)}</p>
+    ${d.sure ? '' : '<div class="card" style="margin:8px 0;padding:6px 12px"><p class="small" style="margin:0">کوئی اور علامت ہے جو میں نے نہیں پوچھی؟ نیچے لکھ دیں، یا <a href="#" onclick="showTab(\'sym\');return false" style="color:var(--accent)">علامات کی فہرست</a> سے چنیں — نتیجہ بہتر ہو جائے گا۔</p></div>'}
     <div class="row3"><button onclick="speak(window._last,true)">🔊 دوبارہ سنیں</button><button onclick="stopSpeaking()">⏹ رکیں</button><button onclick="document.getElementById('reset').click()">↻ نئی شروعات</button></div>`, 'bot');
 }
 
