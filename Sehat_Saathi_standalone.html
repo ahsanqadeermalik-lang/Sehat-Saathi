@@ -507,9 +507,12 @@ async function loadWhisper(){
   if (whisperAsr) return whisperAsr;
   setStatus('پہلی بار آواز کا ماڈل ڈاؤن لوڈ ہو رہا ہے (تقریباً 80 MB)… انتظار کریں');
   const lib = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
-  lib.env.allowLocalModels = false;
+  lib.env.allowLocalModels = false; const files = {};
   whisperAsr = await lib.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
-    progress_callback: p => { if (p.status === 'progress' && p.progress) setStatus('ماڈل ڈاؤن لوڈ: ' + Math.round(p.progress) + '%'); } });
+    progress_callback: p => {
+      if (p.status === 'progress' && p.total) { files[p.file] = [p.loaded, p.total]; let L = 0, T = 0; for (const k in files) { L += files[k][0]; T += files[k][1]; }
+        setStatus('ماڈل ڈاؤن لوڈ ہو رہا ہے: ' + Math.round(100 * L / T) + '% (' + Math.round(L / 1e6) + ' / ' + Math.round(T / 1e6) + ' MB) — بس ایک بار'); }
+      if (p.status === 'ready') setStatus('ماڈل تیار ہے…'); } });
   return whisperAsr;
 }
 async function recordUntilSilence(maxMs = 9000){
