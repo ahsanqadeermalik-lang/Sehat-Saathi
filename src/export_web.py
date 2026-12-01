@@ -36,6 +36,7 @@ assert sorted(k for s in SECTIONS for k in s[3]) == sorted(L.SYMPTOMS), "every s
 d = joblib.load(ROOT / "models/triage.joblib")
 # how Urdu speech recognition often writes English / mispronounced words (added as extra exact phrases)
 EXTRA = {"fever": ["فیور", "فافور", "فیوور", "فیور ہے", "تپ", "حرارت", "جسم گرم", "ٹمپریچر", "ٹیمپریچر"],
+         "pain_behind_eyes": ["آنکھ میں درد", "آنکھوں میں درد", "آنکھ درد", "آنکھوں کا درد", "aankh dard", "aankh mein dard", "aankhon mein dard", "ankh dard", "eye pain"],
          "headache": ["ہیڈک", "ہیڈ ایک", "سر پھٹ رہا", "سر بھاری"], "cough": ["کف", "کھانسی", "کھانسا"],
          "vomiting": ["الٹیاں", "الٹی", "ومٹ"], "diarrhoea": ["دست", "ڈائریا", "پتلے پاخانے", "پیچش"],
          "body_ache": ["بدن درد", "جسم درد", "بدن ٹوٹ", "ہڈیاں درد"], "runny_nose": ["نزلہ", "زکام", "ناک بہ", "zukam", "zukaam", "nazla", "nazlah", "nazla zukam"],
@@ -72,7 +73,7 @@ model = dict(
     safety=dict(flags=[dict(type=k, label=l, pats=p) for k, l, p in S.RED_FLAGS],
                 mental=dict(type=S.MENTAL[0], pats=S.MENTAL[1]), emergency_msg=S.EMERGENCY_MSG, mental_msg=S.MENTAL_MSG),
     messages=dict(safety_q=T.SAFETY_Q, unclear=T.UNCLEAR, emergency=T.EMERGENCY_MSG),
-    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, prior=[T.PRIOR[c] for c in classes], prior_exp=T.PRIOR_EXP, absent_w=T.ABSENT_W, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
+    params=dict(stop_conf=T.STOP_CONF, max_q=T.MAX_Q, min_present=T.MIN_PRESENT, min_gain=T.MIN_GAIN, serious_p=T.SERIOUS_P, prior=[T.PRIOR[c] for c in classes], prior_exp=T.PRIOR_EXP, absent_w=T.ABSENT_W, topk_q=T.TOPK_Q, temp=T.TEMP, chest_combo=sorted(T.CHEST_COMBO), thr=0.5, emergency_diseases=sorted(L.EMERGENCY_DISEASES)),
     extractor=dict(bias=[round(float(b), 4) for b in B], feat=feat),
 )
 out = ROOT / "app/static/model.json"

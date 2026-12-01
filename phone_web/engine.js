@@ -72,7 +72,10 @@
     return e.map(x => x / z);
   }
   function nextQuestion(present, absent, skipped) {
-    const post = posterior(present, absent), h0 = entropy(post); let best = [null, 0];
+    let post = posterior(present, absent);
+    const keep = new Set(post.map((p, i) => i).sort((a, b) => (post[b] - post[a]) || (a - b)).slice(0, M.params.topk_q));
+    post = post.map((p, i) => keep.has(i) ? p : 0); const zs = post.reduce((x, y) => x + y, 0); post = post.map(p => p / zs);
+    const h0 = entropy(post); let best = [null, 0];
     for (const k of M.keys) {
       if (present.has(k) || absent.has(k) || skipped.has(k)) continue;
       const j = KI[k]; let py = 0; for (let c = 0; c < CLS.length; c++) py += post[c] * M.theta[c][j];

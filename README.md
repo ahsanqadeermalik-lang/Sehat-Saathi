@@ -77,3 +77,7 @@ Retrain everything: `pip install torch matplotlib seaborn python-docx` then
 - Extractor retrained with 363 negative examples (names, greetings, random words) so inputs like "zubair" no longer start a chat; 363/363 non-health inputs give no symptom.
 - Latest leave-one-pattern-out simulated dialogue (default rule, ~5.5 questions): top-1 0.884, top-3 0.942 (results/triage_eval.json).
 - Updates without reinstalling: the Android app now loads the web app from GitHub Pages (service worker keeps an offline copy); the laptop/phone PWA uses network-first caching.
+
+## v19
+- Questions are now chosen among the 5 most plausible diseases (so they differ per symptom instead of repeating generic ones); leak floor 0.03; eye-pain phrases added.
+- Latest leave-one-pattern-out dialogue simulation (default rule, ~4.6 questions): top-1 0.90, top-3 0.935 (results/triage_eval.json).

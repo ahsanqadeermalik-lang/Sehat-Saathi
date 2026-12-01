@@ -23,8 +23,9 @@ SYMPTOMS = L.SYMPTOMS
 KEYS = list(SYMPTOMS)
 K2I = {k: i for i, k in enumerate(KEYS)}
 STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 8, 2, 0.02
+TOPK_Q = 5                 # questions are chosen among the 5 most plausible diseases
 ABSENT_W = 0.5             # a spoken 'no' is weaker evidence than a spoken 'yes' (people forget / mild cases)
-W_KAGGLE, LEAK, TEMP = 0.5, 0.08, 0.9   # tuned in src/tune_triage.py
+W_KAGGLE, LEAK, TEMP = 0.5, 0.03, 0.9   # tuned in src/tune_triage.py
 CHEST_COMBO = {"sweating", "breathlessness", "cold_hands_feet", "fast_heart_rate", "dizziness", "nausea"}
 PRIOR = {  # rough everyday-frequency weights for a Pakistani outpatient (ASSUMPTION, draft - needs doctor review)
     "common_cold": .20, "gastroenteritis": .12, "typhoid": .08, "allergy": .06, "uti": .06, "gerd": .06, "malaria": .05, "dengue": .05,
@@ -123,6 +124,8 @@ class Triage:
     # 3 -------------------------------------------------------------------------------
     def next_question(self, present, absent, skipped):
         post = self.posterior(present, absent)
+        keep = sorted(range(len(post)), key=lambda i: (-post[i], i))[:TOPK_Q]       # ask only what separates the diseases that are still plausible
+        mask = np.zeros(len(post)); mask[keep] = 1; post = post * mask; post = post / post.sum()
         h0, best = entropy(post), (None, 0.0)
         for k in KEYS:
             if k in present or k in absent or k in skipped:
