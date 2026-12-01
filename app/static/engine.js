@@ -74,11 +74,14 @@
   function nextQuestion(present, absent, skipped) {
     let post = posterior(present, absent);
     const keep = new Set(post.map((p, i) => i).sort((a, b) => (post[b] - post[a]) || (a - b)).slice(0, M.params.topk_q));
+    const p0 = posterior(present, new Set()), order = p0.map((p, i) => i).sort((a, b) => (p0[b] - p0[a]) || (a - b));      // anchored on what the person SAID
+    const lead = order.slice(0, M.params.rel_n).filter(i => p0[i] >= M.params.rel_ratio * p0[order[0]]);
     post = post.map((p, i) => keep.has(i) ? p : 0); const zs = post.reduce((x, y) => x + y, 0); post = post.map(p => p / zs);
     const h0 = entropy(post); let best = [null, 0];
     for (const k of M.keys) {
       if (present.has(k) || absent.has(k) || skipped.has(k)) continue;
-      const j = KI[k]; let py = 0; for (let c = 0; c < CLS.length; c++) py += post[c] * M.theta[c][j];
+      const j = KI[k]; if (!lead.some(c => M.theta[c][j] >= M.params.rel_theta)) continue;      // only questions relevant to the leading disease(s)
+      let py = 0; for (let c = 0; c < CLS.length; c++) py += post[c] * M.theta[c][j];
       if (!(py > 1e-6 && py < 1 - 1e-6)) continue;
       const T_ = M.params.temp, nz = a => { const z = a.reduce((x, y) => x + y, 0); return a.map(x => x / z); };
       const yes = nz(post.map((p, c) => p * Math.pow(M.theta[c][j], T_))), no = nz(post.map((p, c) => p * Math.pow(1 - M.theta[c][j], T_ * M.params.absent_w)));

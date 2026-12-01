@@ -22,7 +22,8 @@ from safety import check_red_flags  # noqa: E402
 SYMPTOMS = L.SYMPTOMS
 KEYS = list(SYMPTOMS)
 K2I = {k: i for i, k in enumerate(KEYS)}
-STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 8, 2, 0.02
+STOP_CONF, MAX_Q, MIN_PRESENT, MIN_GAIN = 0.70, 6, 2, 0.02
+REL_N, REL_RATIO, REL_THETA = 3, 0.5, 0.45   # ask ONLY about symptoms typical (theta>=0.45) of the leading disease(s)
 TOPK_Q = 5                 # questions are chosen among the 5 most plausible diseases
 ABSENT_W = 0.5             # a spoken 'no' is weaker evidence than a spoken 'yes' (people forget / mild cases)
 W_KAGGLE, LEAK, TEMP = 0.5, 0.03, 0.9   # tuned in src/tune_triage.py
@@ -125,10 +126,14 @@ class Triage:
     def next_question(self, present, absent, skipped):
         post = self.posterior(present, absent)
         keep = sorted(range(len(post)), key=lambda i: (-post[i], i))[:TOPK_Q]       # ask only what separates the diseases that are still plausible
+        p0 = self.posterior(present, set())                                                  # anchored on what the person SAID (not on the 'no' answers)
+        o0 = sorted(range(len(p0)), key=lambda i: (-p0[i], i))
+        lead = [i for i in o0[:REL_N] if p0[i] >= REL_RATIO * p0[o0[0]]]                      # the disease(s) the person most probably has
+        relevant = self.theta[lead].max(0) >= REL_THETA
         mask = np.zeros(len(post)); mask[keep] = 1; post = post * mask; post = post / post.sum()
         h0, best = entropy(post), (None, 0.0)
         for k in KEYS:
-            if k in present or k in absent or k in skipped:
+            if k in present or k in absent or k in skipped or not relevant[K2I[k]]:
                 continue
             th = self.theta[:, K2I[k]]
             p_yes = float((post * th).sum())

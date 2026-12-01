@@ -81,3 +81,6 @@ Retrain everything: `pip install torch matplotlib seaborn python-docx` then
 ## v19
 - Questions are now chosen among the 5 most plausible diseases (so they differ per symptom instead of repeating generic ones); leak floor 0.03; eye-pain phrases added.
 - Latest leave-one-pattern-out dialogue simulation (default rule, ~4.6 questions): top-1 0.90, top-3 0.935 (results/triage_eval.json).
+
+## v20
+- Follow-up questions are restricted to symptoms typical (>=0.45) of the disease(s) that the person's OWN words point to (anchored on stated symptoms, not on 'no' answers), max 6 questions. Leave-one-pattern-out dialogue simulation: top-1 0.83, top-3 0.92, ~4.0 questions on average.

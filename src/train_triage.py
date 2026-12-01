@@ -102,8 +102,8 @@ def main():
     for q in [0, 1, 2, 3, 4, 6, 8, 10, 12]:
         a1, a3, aq = run(q, 2.0)                      # exactly q questions (never stop early)
         rows.append((q, a1, a3)); print(f"{q:2d} questions: top-1 {a1:.3f}  top-3 {a3:.3f}")
-    a1, a3, aq = run(8, 0.70); print(f"default rule: top-1 {a1:.3f} top-3 {a3:.3f} avg questions {aq:.2f}")
-    T.MAX_Q, T.STOP_CONF = 8, 0.70
+    a1, a3, aq = run(6, 0.70); print(f"default rule: top-1 {a1:.3f} top-3 {a3:.3f} avg questions {aq:.2f}")
+    T.MAX_Q, T.STOP_CONF = 6, 0.70
     out["triage_eval_patterns"] = len(pat)
     out["top1_by_questions"] = {str(q): round(a, 3) for q, a, _ in rows}
     out["top3_by_questions"] = {str(q): round(a, 3) for q, _, a in rows}
