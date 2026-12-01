@@ -178,7 +178,8 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
   <div id="diseases"></div>
 </section>
 
-<p class="small" style="text-align:center;margin-top:20px">یہ ایک طالب علمی پروجیکٹ ہے۔ یہ ڈاکٹر کا متبادل نہیں اور کوئی دوا تجویز نہیں کرتا۔<br>ایمرجنسی: ریسکیو 1122 · آپ کی معلومات فون سے باہر نہیں جاتیں۔</p>
+<p style="text-align:center;margin:10px 0 0"><button type="button" onclick="micTest()" style="background:none;border:1px solid var(--line);color:var(--accent);border-radius:12px;padding:4px 14px;font:inherit;font-size:13px;min-height:36px">🎤 مائیک ٹیسٹ کریں</button></p>
+<p class="small" style="text-align:center;margin-top:12px">یہ ایک طالب علمی پروجیکٹ ہے۔ یہ ڈاکٹر کا متبادل نہیں اور کوئی دوا تجویز نہیں کرتا۔<br>ایمرجنسی: ریسکیو 1122 · آپ کی معلومات فون سے باہر نہیں جاتیں۔</p>
 </main>
 
 <nav role="tablist">
@@ -332,6 +333,21 @@ $('mic').onclick = () => {
   if (!window.isSecureContext && location.hostname !== 'localhost') { setStatus('مائیک کے لیے محفوظ (https) ویب سائٹ چاہیے۔ فی الحال لکھیں یا علامات چنیں۔', true); return; }
   startAsr();
 };
+async function micTest(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus('اس براؤزر میں مائیک ٹیسٹ ممکن نہیں۔ Chrome استعمال کریں۔', true); return; }
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { setStatus('مائیک کی اجازت نہیں ملی۔ ایڈریس بار میں 🔒 دبا کر Microphone کو Allow کریں، پھر دوبارہ ٹیسٹ کریں۔', true); return; }
+  const label = (stream.getAudioTracks()[0] || {}).label || 'نامعلوم مائیک';
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser(); an.fftSize = 512;
+  ctx.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize); let peak = 0, t0 = Date.now();
+  const tick = () => {
+    an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128) / 128); peak = Math.max(peak, m);
+    const left = 6 - Math.floor((Date.now() - t0) / 1000);
+    if (left > 0) { setStatus('🎤 ' + label + ' — اب بولیں:  ' + '█'.repeat(Math.min(20, Math.round(m * 60))) + '  (' + left + ')'); requestAnimationFrame(tick); }
+    else { stream.getTracks().forEach(t => t.stop()); ctx.close();
+      setStatus(peak < 0.03 ? '❌ مائیک "' + label + '" سے آواز نہیں آ رہی۔ Windows: Settings ← System ← Sound ← Input میں صحیح مائیک چنیں، والیوم بڑھائیں، Mute ہٹائیں۔ Chrome: Settings ← Privacy ← Site settings ← Microphone میں یہی مائیک چنیں۔' : '✅ مائیک "' + label + '" ٹھیک ہے، آواز پکڑ رہا ہے۔ اب مائیک بٹن دبا کر صاف بولیں۔', peak < 0.03); }
+  };
+  tick();
+}
 let nativeTimer = null, nativeAlts = [];
 async function nativeAsr(){
   const P = Capacitor.Plugins && Capacitor.Plugins.SpeechRecognition;
