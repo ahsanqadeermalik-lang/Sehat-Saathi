@@ -178,7 +178,7 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
   <div id="diseases"></div>
 </section>
 
-<p style="text-align:center;margin:10px 0 0"><button type="button" onclick="micTest()" style="background:none;border:1px solid var(--line);color:var(--accent);border-radius:12px;padding:4px 14px;font:inherit;font-size:13px;min-height:36px">🎤 مائیک ٹیسٹ کریں</button></p>
+<p style="text-align:center;margin:10px 0 0"><button type="button" onclick="whisperListen()" style="background:none;border:1px solid var(--line);color:var(--accent);border-radius:12px;padding:4px 14px;font:inherit;font-size:13px;min-height:36px;margin-inline-end:6px">🎙 متبادل مائیک (اگر اوپر والا نہ چلے)</button><button type="button" onclick="micTest()" style="background:none;border:1px solid var(--line);color:var(--accent);border-radius:12px;padding:4px 14px;font:inherit;font-size:13px;min-height:36px">🎤 مائیک ٹیسٹ کریں</button></p>
 <p class="small" style="text-align:center;margin-top:12px">یہ ایک طالب علمی پروجیکٹ ہے۔ یہ ڈاکٹر کا متبادل نہیں اور کوئی دوا تجویز نہیں کرتا۔<br>ایمرجنسی: ریسکیو 1122 · آپ کی معلومات فون سے باہر نہیں جاتیں۔</p>
 </main>
 
@@ -333,6 +333,55 @@ $('mic').onclick = () => {
   if (!window.isSecureContext && location.hostname !== 'localhost') { setStatus('مائیک کے لیے محفوظ (https) ویب سائٹ چاہیے۔ فی الحال لکھیں یا علامات چنیں۔', true); return; }
   startAsr();
 };
+
+/* ---------- backup microphone: speech recognition inside the browser (Whisper), no Google service needed ---------- */
+let whisperAsr = null, wBusy = false;
+async function loadWhisper(){
+  if (whisperAsr) return whisperAsr;
+  setStatus('پہلی بار آواز کا ماڈل ڈاؤن لوڈ ہو رہا ہے (تقریباً 80 MB)… انتظار کریں');
+  const lib = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+  lib.env.allowLocalModels = false;
+  whisperAsr = await lib.pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
+    progress_callback: p => { if (p.status === 'progress' && p.progress) setStatus('ماڈل ڈاؤن لوڈ: ' + Math.round(p.progress) + '%'); } });
+  return whisperAsr;
+}
+async function recordUntilSilence(maxMs = 9000){
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), an = ctx.createAnalyser(); an.fftSize = 1024;
+  ctx.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize);
+  const rec = new MediaRecorder(stream), chunks = []; rec.ondataavailable = e => chunks.push(e.data); rec.start();
+  let t0 = Date.now(), lastVoice = 0, spoke = false;
+  await new Promise(res => {
+    const tick = () => {
+      an.getByteTimeDomainData(buf); let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128) / 128);
+      const now = Date.now(); if (m > 0.04) { spoke = true; lastVoice = now; }
+      $('mic').style.boxShadow = `0 0 0 ${Math.round(m * 50)}px rgba(46,184,153,.3)`;
+      if ((spoke && now - lastVoice > 1300) || now - t0 > maxMs || (!spoke && now - t0 > 5000)) return res();
+      requestAnimationFrame(tick);
+    }; tick();
+  });
+  await new Promise(res => { rec.onstop = res; rec.stop(); });
+  stream.getTracks().forEach(t => t.stop()); $('mic').style.boxShadow = '';
+  const blob = new Blob(chunks, { type: rec.mimeType }); await ctx.close();
+  if (!spoke) return null;
+  const dctx = new AC({ sampleRate: 16000 }); const audio = await dctx.decodeAudioData(await blob.arrayBuffer()); await dctx.close();
+  return audio.getChannelData(0);
+}
+async function whisperListen(){
+  if (wBusy) return; wBusy = true; stopSpeaking();
+  try {
+    if (!navigator.onLine && !whisperAsr) { setStatus('پہلی بار ماڈل ڈاؤن لوڈ کے لیے انٹرنیٹ چاہیے۔', true); return; }
+    const asr = await loadWhisper();
+    $('mic').classList.add('listening'); setStatus('🎙 میں سن رہا ہوں… بولیں (رکنے پر خود ختم ہو جائے گا)');
+    const audio = await recordUntilSilence();
+    $('mic').classList.remove('listening');
+    if (!audio) { setStatus('آواز نہیں ملی۔ دوبارہ کوشش کریں یا مائیک ٹیسٹ کریں۔', true); return; }
+    setStatus('⏳ آواز کو متن میں بدل رہا ہوں…');
+    const out = await asr(audio, { language: 'urdu', task: 'transcribe', chunk_length_s: 30 });
+    setStatus(''); heard([(out.text || '').trim()]);
+  } catch (e) { $('mic').classList.remove('listening'); setStatus('متبادل مائیک شروع نہیں ہو سکا (' + (e.message || e) + ')۔ لکھ کر یا علامات چن کر بتائیں۔', true); }
+  finally { wBusy = false; }
+}
 async function micTest(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setStatus('اس براؤزر میں مائیک ٹیسٹ ممکن نہیں۔ Chrome استعمال کریں۔', true); return; }
   let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { setStatus('مائیک کی اجازت نہیں ملی۔ ایڈریس بار میں 🔒 دبا کر Microphone کو Allow کریں، پھر دوبارہ ٹیسٹ کریں۔', true); return; }
