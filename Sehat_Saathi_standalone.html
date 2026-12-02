@@ -290,6 +290,35 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
   }
   const emergency = (st, flag) => ({ type: 'emergency', emergency: flag, message_ur: flag.message_ur, speak_ur: flag.message_ur, state: st });
 
+  const SQ = {
+    allergy: ['کیا ہونٹوں، چہرے یا گلے میں سوجن یا سانس لینے میں دشواری ہے؟', 'یہ شدید الرجی ہو سکتی ہے، فوراً ایمرجنسی جائیں۔'],
+    asthma: ['کیا سانس اتنی پھول رہی ہے کہ پورا جملہ بولنا مشکل ہے، یا ہونٹ نیلے ہو رہے ہیں؟', 'یہ دمے کا شدید دورہ ہو سکتا ہے، فوراً ایمرجنسی جائیں۔'],
+    chickenpox: ['کیا حاملہ خاتون، نوزائیدہ بچہ یا کمزور قوتِ مدافعت والا شخص گھر میں ہے، یا دانوں میں پیپ اور تیز بخار ہے؟', 'ایسی صورت میں آج ہی ڈاکٹر سے ملیں۔'],
+    common_cold: ['کیا سانس لینے میں دشواری، سینے میں درد یا تین دن سے تیز بخار ہے؟', 'یہ عام نزلے سے زیادہ ہو سکتا ہے، جلد ڈاکٹر سے ملیں۔'],
+    dengue: ['کیا ناک یا مسوڑھوں سے خون آ رہا ہے، پیٹ میں شدید درد یا مسلسل الٹیاں ہیں؟', 'یہ ڈینگی کی خطرناک علامات ہیں، فوراً ہسپتال جائیں۔'],
+    diabetes: ['کیا بہت زیادہ غنودگی، سانس سے میٹھی بو، مسلسل الٹیاں یا بے ہوشی جیسی کیفیت ہے؟', 'شوگر بہت خطرناک حد پر ہو سکتی ہے، فوراً ایمرجنسی جائیں۔'],
+    gastroenteritis: ['کیا پیشاب بہت کم یا بند ہے، منہ بہت خشک ہے، یا پاخانے/قے میں خون ہے؟', 'جسم میں پانی کی شدید کمی ہو سکتی ہے، فوراً ڈاکٹر یا ہسپتال جائیں۔'],
+    gerd: ['کیا سینے کا درد بازو، جبڑے یا پسینے کے ساتھ ہے، یا کالا پاخانہ / خون کی قے ہوئی ہے؟', 'یہ دل یا معدے کی خطرناک حالت ہو سکتی ہے، فوراً ایمرجنسی جائیں۔'],
+    heart_attack: ['کیا سینے میں دباؤ یا درد بازو، جبڑے یا کمر تک جا رہا ہے اور پسینہ آ رہا ہے؟', 'یہ دل کا دورہ ہو سکتا ہے، فوراً ایمرجنسی جائیں۔'],
+    hepatitis_a: ['کیا مسلسل الٹیاں، بے حد غنودگی یا الجھن (ہوش میں کمی) ہے؟', 'جگر پر شدید اثر ہو سکتا ہے، فوراً ہسپتال جائیں۔'],
+    hypertension: ['کیا شدید سر درد کے ساتھ نظر دھندلی، سینے میں درد یا بولنے میں دشواری ہے؟', 'بلڈ پریشر خطرناک حد پر ہو سکتا ہے، فوراً ایمرجنسی جائیں۔'],
+    hypothyroidism: ['کیا بہت زیادہ غنودگی، جسم کا درجہ حرارت بہت کم یا سانس سست ہو گئی ہے؟', 'یہ تھائرائیڈ کی شدید کمی ہو سکتی ہے، فوراً ڈاکٹر کے پاس جائیں۔'],
+    jaundice: ['کیا بے ہوشی، الجھن، خون کی قے یا بہت تیز بخار کے ساتھ پیٹ میں شدید درد ہے؟', 'یہ یرقان کی خطرناک حالت ہو سکتی ہے، فوراً ہسپتال جائیں۔'],
+    malaria: ['کیا بہت تیز کپکپی کے ساتھ بخار، الجھن، دورے یا پیشاب کا رنگ بہت گہرا ہے؟', 'یہ ملیریا کی شدید قسم ہو سکتی ہے، فوراً ہسپتال جائیں۔'],
+    migraine: ['کیا یہ زندگی کا سب سے شدید اچانک سر درد ہے، یا ساتھ کمزوری، بولنے میں دشواری یا گردن کی اکڑن ہے؟', 'یہ عام مائیگرین سے مختلف ہو سکتا ہے، فوراً ایمرجنسی جائیں۔'],
+    peptic_ulcer: ['کیا خون کی قے، کالا پاخانہ یا پیٹ بالکل سخت اور شدید دردناک ہے؟', 'معدے میں خون یا سوراخ ہو سکتا ہے، فوراً ایمرجنسی جائیں۔'],
+    pneumonia: ['کیا سانس بہت تیز ہے، ہونٹ نیلے ہیں یا بہت غنودگی / الجھن ہے؟', 'یہ نمونیہ کی شدید حالت ہو سکتی ہے، فوراً ہسپتال جائیں۔'],
+    stroke: ['کیا چہرہ ایک طرف سے ٹیڑھا ہوا، بازو یا ٹانگ کمزور ہوئی، یا بولنے میں لکنت آئی؟', 'یہ فالج ہو سکتا ہے، ایک منٹ ضائع کیے بغیر ایمرجنسی جائیں۔'],
+    tuberculosis: ['کیا کھانسی میں خون آیا ہے، یا سانس بہت پھول رہی ہے؟', 'یہ ٹی بی کی بڑھی ہوئی حالت ہو سکتی ہے، جلد ہسپتال جائیں۔'],
+    typhoid: ['کیا پیٹ میں شدید درد، پاخانے میں خون یا الجھن / بہت غنودگی ہے؟', 'ٹائیفائیڈ کی پیچیدگی ہو سکتی ہے، فوراً ہسپتال جائیں۔'],
+    uti: ['کیا پیشاب میں خون، کمر کے اطراف شدید درد یا کپکپی کے ساتھ تیز بخار ہے؟', 'گردے تک انفیکشن پہنچ سکتا ہے، آج ہی ڈاکٹر کو دکھائیں۔'],
+    mood: ['کیا آپ کے ذہن میں خود کو نقصان پہنچانے کے خیالات آتے ہیں؟', 'براہِ کرم ابھی کسی قریبی بھروسے مند شخص کو بتائیں اور کسی ڈاکٹر یا ماہرِ نفسیات سے فوراً رابطہ کریں؛ آپ اکیلے نہیں ہیں۔']
+  };
+  function safetyAsk(st, present, absent, mood) {
+    const post = posterior(present, absent), key = mood ? 'mood' : CLS[post.indexOf(Math.max(...post))];
+    st.sq = key; const q = SQ[key][0] + ' (ہاں / نہیں)';
+    return { type: 'safety', question_ur: q, speak_ur: q, state: st };
+  }
   function step(state, o) {
     o = o || {};
     const st = Object.assign({ present: [], absent: [], skipped: [], n_q: 0, safety_done: false }, state || {});
@@ -302,7 +331,7 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
       else text = (text || '') + ' ' + answer_text;
     }
     if (safety != null) {
-      if (safety === 'yes') return emergency(st, { type: 'screen', label_ur: 'خطرے کی علامات', message_ur: M.messages.emergency });
+      if (safety === 'yes') { const m = st.sq && SQ[st.sq] ? SQ[st.sq][1] + ' ' + M.messages.emergency : M.messages.emergency; return emergency(st, { type: 'screen', label_ur: 'خطرے کی علامات', message_ur: m }); }
       if (safety === 'no') st.safety_done = true;
     }
     if (answer && KI[answer.symptom] !== undefined) {
@@ -318,13 +347,13 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
     st.present = [...present].sort(); st.absent = [...absent].sort(); st.skipped = [...skipped].sort();
 
     if (!present.size) return { type: 'unclear', message_ur: M.messages.unclear, speak_ur: M.messages.unclear, state: st, pending: pending || null };
-    if (safety != null && safety !== 'no') return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
+    if (safety != null && safety !== 'no') return safetyAsk(st, present, absent, false);
 
     const post = posterior(present, absent), top = Math.max(...post), [key, gain] = nextQuestion(present, absent, skipped), P = M.params;
     const MIND = ['depression', 'irritability', 'mood_swings', 'restlessness', 'lack_of_concentration'], mood = [...present].every(k => MIND.includes(k));
     const done = mood || (top >= P.stop_conf && present.size >= P.min_present) || st.n_q >= P.max_q || key === null || gain < P.min_gain;
     if (!done) return { type: 'question', symptom: key, question_ur: M.symptoms[key].q, speak_ur: M.symptoms[key].q, state: st, progress: { asked: st.n_q, max: P.max_q } };
-    if (!st.safety_done) return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
+    if (!st.safety_done) return safetyAsk(st, present, absent, mood);
 
     const order = post.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).slice(0, 3);
     const serious_p = SERIOUS.reduce((s, i) => s + post[i], 0);
