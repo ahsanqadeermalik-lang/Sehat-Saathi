@@ -347,11 +347,15 @@ nav button{min-height:54px;font-size:12px} nav button .i{font-size:19px}
         warn: ['بخار تین دن سے زیادہ رہے یا بہت تیز ہو', 'سانس لینے میں دشواری، سینے میں درد', 'جسم پر دھبے یا گردن اکڑ جائے', 'مسلسل الٹیاں، بے ہوشی یا شدید کمزوری'],
         doctor: 'علامات بڑھیں، یا چھوٹے بچے، بزرگ یا حاملہ خاتون کو ہوں تو جلد ڈاکٹر سے ملیں۔' };
     } else if (r.unmatched) {
-      r.advice = { home: ['آرام کریں اور پانی کافی پئیں', 'اپنی علامات اور ان کا وقت لکھ لیں تاکہ ڈاکٹر کو بتا سکیں'],
-        warn: ['علامات تیزی سے بڑھیں', 'سانس لینے میں دشواری یا سینے میں درد', 'بے ہوشی، شدید کمزوری یا مسلسل الٹیاں'],
-        doctor: 'آپ کی علامات کا ملاپ ان بیماریوں سے واضح نہیں ملتا جو یہ ایپ جانتی ہے۔ اس لیے بہتر ہے کہ جلد کسی ڈاکٹر سے معائنہ کروائیں۔' };
+      const EYE = ['pain_behind_eyes', 'redness_of_eyes', 'watering_eyes', 'blurred_vision', 'sunken_eyes'], eye = pres.every(k => EYE.includes(k) || k === 'headache');
+      r.advice = { home: ['آرام کریں اور پانی کافی پئیں', eye ? 'آنکھوں کو نہ مسلیں، موبائل / سکرین کم دیکھیں اور صاف ٹھنڈے پانی سے دھوئیں' : 'اپنی علامات اور ان کا وقت لکھ لیں تاکہ ڈاکٹر کو بتا سکیں'],
+        warn: eye ? ['نظر اچانک دھندلی ہو جائے یا آنکھ بہت سرخ اور شدید دردناک ہو', 'تیز بخار یا شدید سر درد', 'آنکھ پر چوٹ لگے'] : ['علامات تیزی سے بڑھیں', 'سانس لینے میں دشواری یا سینے میں درد', 'بے ہوشی، شدید کمزوری یا مسلسل الٹیاں'],
+        doctor: eye ? 'آنکھ کی تکلیف عام طور پر آنکھوں کے ڈاکٹر (Eye Specialist) کو دکھانی چاہیے۔ یہ ایپ صرف 21 عام بیماریوں (بخار، نزلہ، پیٹ، پیشاب، شوگر، بلڈ پریشر، دمہ وغیرہ) کے لیے ہے، اس میں آنکھ کی بیماریاں شامل نہیں۔' : 'آپ کی علامات کا ملاپ ان 21 عام بیماریوں سے واضح نہیں ملتا جو یہ ایپ جانتی ہے۔ بہتر ہے کہ جلد کسی ڈاکٹر سے معائنہ کروائیں۔' };
     }
-    const intro = r.unmatched ? 'آپ کی علامات کا ملاپ مجھے کسی ایک جانی پہچانی بیماری سے واضح نہیں ملا، اس لیے میں اندازہ نہیں لگاؤں گا۔ ڈاکٹر سے معائنہ ضروری ہے۔' : r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
+    let rel = '';
+    if (r.unmatched) { const pa = posterior(new Set(pres), new Set()), a = pa.indexOf(Math.max(...pa)), ci = M.theta[a], cov = pres.filter(k => ci[KI[k]] >= 0.3).length / (pres.length || 1);
+      if (cov >= 0.5 && M.kb[CLS[a]]) rel = ' آپ کی بتائی ہوئی علامت عام طور پر «' + M.kb[CLS[a]].ur + '» سے جڑی ہوتی ہے، مگر باقی جوابات اس کی تصدیق نہیں کرتے۔'; }
+    const intro = r.unmatched ? 'آپ کی علامات ان بیماریوں سے پوری طرح میل نہیں کھاتیں جنہیں یہ ایپ پہچانتی ہے، اس لیے میں غلط اندازہ نہیں لگاؤں گا۔' + rel + ' مناسب ڈاکٹر سے معائنہ کروائیں۔' : r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
     const parts = [intro, 'گھر پر خیال: ' + r.advice.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + r.advice.warn.join('، ') + '۔', r.advice.doctor, M.disclaimer];
     if (r.serious) parts.unshift(M.messages.emergency);
     r.answer_ur = parts.join(' '); r.speak_ur = r.answer_ur; return r;
@@ -476,7 +480,7 @@ function renderResult(d){
   const top = d.predictions[0], tags = a => a.map(x => `<span class="tag">${esc(x)}</span>`).join('');
   const emerg = d.serious ? `<div class="card emergency" style="margin:6px 0 10px"><h2>⚠ سنگین بیماری کا خدشہ</h2><p>فوراً ریسکیو 1122 پر کال کریں یا ہسپتال جائیں۔</p><a class="call" href="tel:1122">📞 ریسکیو 1122 پر کال کریں</a></div>` : '';
   addBubble(`${emerg}<p class="label">${d.unmatched ? 'علامات واضح میل نہیں کھاتیں (تشخیص نہیں)' : d.general ? 'کوئی ایک واضح بیماری نہیں ملی (تشخیص نہیں)' : d.sure ? 'ممکنہ وجہ (تشخیص نہیں)' : 'یقین کم ہے، ممکنہ وجوہات (تشخیص نہیں)'}</p>
-    <h2>${d.unmatched ? 'براہِ کرم ڈاکٹر سے معائنہ کروائیں' : d.general ? 'عمومی رہنمائی: ہلکی وائرل بیماری / نزلہ زکام کا امکان' : esc(top.name_ur)}</h2>${(d.general || d.unmatched) ? '' : `<div class="en">${esc(top.name_en)}</div>`}
+    <h2>${d.unmatched ? 'یہ علامات میری بیماریوں کی فہرست سے باہر ہیں' : d.general ? 'عمومی رہنمائی: ہلکی وائرل بیماری / نزلہ زکام کا امکان' : esc(top.name_ur)}</h2>${(d.general || d.unmatched) ? '' : `<div class="en">${esc(top.name_en)}</div>`}
     <div style="margin-top:6px">${((d.general || d.unmatched) ? [] : d.predictions).map(p => `<div class="bar"><span>${esc(p.name_ur)}</span><div class="track"><div class="fill" style="width:${Math.round(p.confidence * 100)}%"></div></div><span class="pct">${Math.round(p.confidence * 100)}%</span></div>`).join('')}</div>
     <p class="label" style="margin-top:8px">آپ نے بتایا</p><div>${tags(d.present_ur)}</div>
     <p class="label" style="margin-top:10px">گھر پر خیال</p><ul>${d.advice.home.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
