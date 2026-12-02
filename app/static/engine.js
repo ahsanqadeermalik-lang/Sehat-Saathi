@@ -131,7 +131,8 @@
     if (safety != null && safety !== 'no') return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
 
     const post = posterior(present, absent), top = Math.max(...post), [key, gain] = nextQuestion(present, absent, skipped), P = M.params;
-    const done = (top >= P.stop_conf && present.size >= P.min_present) || st.n_q >= P.max_q || key === null || gain < P.min_gain;
+    const MIND = ['depression', 'irritability', 'mood_swings', 'restlessness', 'lack_of_concentration'], mood = [...present].every(k => MIND.includes(k));
+    const done = mood || (top >= P.stop_conf && present.size >= P.min_present) || st.n_q >= P.max_q || key === null || gain < P.min_gain;
     if (!done) return { type: 'question', symptom: key, question_ur: M.symptoms[key].q, speak_ur: M.symptoms[key].q, state: st, progress: { asked: st.n_q, max: P.max_q } };
     if (!st.safety_done) return { type: 'safety', question_ur: M.messages.safety_q, speak_ur: M.messages.safety_q, state: st };
 
@@ -148,10 +149,16 @@
     r.advice = { home: top.home, warn: top.warn, doctor: top.doctor }; r.disclaimer = M.disclaimer;
     const MILD = ['fever', 'cough', 'runny_nose', 'sneezing', 'congestion', 'throat_irritation', 'headache', 'body_ache', 'fatigue', 'chills', 'malaise', 'watering_eyes'];
     const pres = r.state.present || [], low = r.predictions[0].confidence < 0.25 && !r.serious;
-    r.general = low && pres.every(k => MILD.includes(k));        // only mild, cold-like symptoms and no clear disease -> general viral/cold guidance
+    r.mood = pres.length > 0 && pres.every(k => ['depression', 'irritability', 'mood_swings', 'restlessness', 'lack_of_concentration'].includes(k));
+    r.general = !r.mood && low && pres.every(k => MILD.includes(k));        // only mild, cold-like symptoms and no clear disease -> general viral/cold guidance
     const ci = CLS.indexOf(r.predictions[0].label), cover = pres.length ? pres.filter(k => M.theta[ci][KI[k]] >= 0.3).length / pres.length : 0;
-    r.unmatched = low && !r.general && cover < 0.6;            // if the top disease explains most symptoms, still name it (as a low-confidence possibility)                             // unusual mix -> do NOT pretend; say it does not match and send to a doctor
-    if (r.general) {
+    r.unmatched = !r.mood && low && !r.general && cover < 0.6;            // if the top disease explains most symptoms, still name it (as a low-confidence possibility)                             // unusual mix -> do NOT pretend; say it does not match and send to a doctor
+    if (r.mood) {
+      r.sure = false; r.serious = false;
+      r.advice = { home: ['پوری نیند لیں اور روزانہ تھوڑی چہل قدمی کریں', 'کسی قریبی دوست یا گھر والے سے دل کی بات کریں', 'چائے، کافی اور موبائل کا زیادہ استعمال کم کریں'],
+        warn: ['اداسی دو ہفتے سے زیادہ رہے یا روزمرہ کام متاثر ہوں', 'خود کو نقصان پہنچانے کے خیالات آئیں', 'نیند یا بھوک بہت بگڑ جائے'],
+        doctor: 'اداسی اور چڑچڑاپن ذہنی دباؤ کی علامات ہو سکتی ہیں، یہ سر درد یا کسی جسمانی بیماری کی نشانی نہیں۔ ماہرِ نفسیات یا ڈاکٹر سے بات کرنا مفید رہے گا۔ اگر ساتھ سر درد، تھکاوٹ یا کوئی اور جسمانی علامت بھی ہے تو نیچے «مزید علامات شامل کریں» سے بتائیں۔' };
+    } else if (r.general) {
       const fever = pres.includes('fever');
       r.advice = { home: ['آرام کریں اور نیند پوری لیں', 'پانی، شربت، سوپ اور ہلکی غذا لیں', fever ? 'ماتھے پر ٹھنڈے پانی کی پٹیاں رکھیں اور ہلکے کپڑے پہنیں' : 'گرم پانی / چائے اور بھاپ لیں'],
         warn: ['بخار تین دن سے زیادہ رہے یا بہت تیز ہو', 'سانس لینے میں دشواری، سینے میں درد', 'جسم پر دھبے یا گردن اکڑ جائے', 'مسلسل الٹیاں، بے ہوشی یا شدید کمزوری'],
@@ -165,7 +172,7 @@
     let rel = '';
     if (r.unmatched) { const pa = posterior(new Set(pres), new Set()), a = pa.indexOf(Math.max(...pa)), ci = M.theta[a], cov = pres.filter(k => ci[KI[k]] >= 0.3).length / (pres.length || 1);
       if (cov >= 0.5 && M.kb[CLS[a]]) rel = ' آپ کی بتائی ہوئی علامت عام طور پر «' + M.kb[CLS[a]].ur + '» سے جڑی ہوتی ہے، مگر باقی جوابات اس کی تصدیق نہیں کرتے۔'; }
-    const intro = r.unmatched ? 'آپ کی علامات ان بیماریوں سے پوری طرح میل نہیں کھاتیں جنہیں یہ ایپ پہچانتی ہے، اس لیے میں غلط اندازہ نہیں لگاؤں گا۔' + rel + ' مناسب ڈاکٹر سے معائنہ کروائیں۔' : r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
+    const intro = r.mood ? 'آپ نے صرف ذہنی کیفیت (اداسی / چڑچڑاپن وغیرہ) بتائی ہے۔ یہ ایپ جسمانی بیماریوں کے لیے ہے، اس لیے میں کوئی بیماری نہیں بتاؤں گا۔ ' + r.advice.doctor : r.unmatched ? 'آپ کی علامات ان بیماریوں سے پوری طرح میل نہیں کھاتیں جنہیں یہ ایپ پہچانتی ہے، اس لیے میں غلط اندازہ نہیں لگاؤں گا۔' + rel + ' مناسب ڈاکٹر سے معائنہ کروائیں۔' : r.general ? 'آپ کی علامات اتنی کم یا ملی جلی ہیں کہ کوئی ایک واضح بیماری طے نہیں ہو سکتی۔ عام طور پر ایسے ہلکے بخار یا تکلیف کی وجہ وائرل انفیکشن یا موسمی نزلہ زکام ہوتی ہے۔' : r.sure ? `آپ کی علامات سے ${top.ur} کا امکان لگتا ہے۔` : `میں پورے یقین سے نہیں کہہ سکتا، لیکن ${top.ur} کا امکان ہو سکتا ہے۔ ڈاکٹر سے ملنا بہتر ہے۔`;
     const parts = [intro, 'گھر پر خیال: ' + r.advice.home.join('۔ ') + '۔', 'ان باتوں پر فوراً ڈاکٹر کے پاس جائیں: ' + r.advice.warn.join('، ') + '۔', r.advice.doctor, M.disclaimer];
     if (r.serious) parts.unshift(M.messages.emergency);
     r.answer_ur = parts.join(' '); r.speak_ur = r.answer_ur; return r;
