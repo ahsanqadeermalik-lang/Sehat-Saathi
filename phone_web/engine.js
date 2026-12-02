@@ -141,7 +141,7 @@
       else text = (text || '') + ' ' + answer_text;
     }
     if (safety != null) {
-      if (safety === 'yes') { const m = st.sq && SQ[st.sq] ? SQ[st.sq][1] + ' ' + M.messages.emergency : M.messages.emergency; return emergency(st, { type: 'screen', label_ur: 'خطرے کی علامات', message_ur: m }); }
+      if (safety === 'yes') { const m = st.sq && SQ[st.sq] ? SQ[st.sq][1] + (SQ[st.sq][1].includes('فوراً') && st.sq !== 'mood' ? ' ' + M.messages.emergency : '') : M.messages.emergency; return emergency(st, { type: 'screen', label_ur: 'خطرے کی علامات', message_ur: m }); }
       if (safety === 'no') st.safety_done = true;
     }
     if (answer && KI[answer.symptom] !== undefined) {
